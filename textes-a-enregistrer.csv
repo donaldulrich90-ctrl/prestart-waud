@@ -3,8 +3,8 @@ accueil.mp3;Commun;Choisis ton engin.
 qui-connu.mp3;Commun;Si c’est bien toi, appuie sur le bouton vert.
 qui-inconnu.mp3;Commun;Demande à ton chef d’écrire ton nom. Il faut le faire une seule fois.
 nom-dabord.mp3;Commun;Il faut d’abord écrire le nom.
-numero.mp3;Commun;Tape le numéro de ton engin, puis appuie sur le bouton vert.
-numero-dabord.mp3;Commun;Tape d’abord le numéro.
+numero.mp3;Commun;Touche ton engin.
+engins-vides.mp3;Commun;Il n’y a pas encore d’engin. Demande à ton chef de les enregistrer.
 choix-type_engin.mp3;Commun;Montre ton engin.
 choix-methode.mp3;Commun;Choisis la méthode de forage.
 compteur.mp3;Commun;Regarde le compteur et tape le chiffre. Si tu ne peux pas, appuie sur passer.

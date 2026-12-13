@@ -103,8 +103,44 @@
   }
 
   let FICHES = null;
-  let config = stock.lire('config', { codeSiteRequis: false });
   let synchroEnCours = false;
+  let etatAffiche = 'actif';
+  // Téléphone activé par le code du chef : jeton (secret) et réglages de l'entreprise (logo, site, engins, abonnement).
+  const jeton = () => stock.lire('jeton-appareil', '');
+  const reglages = () => stock.lire('appareil', null);
+  const enginsDe = (type) => ((reglages() || {}).engins || []).filter((g) => g.categorie === type);
+
+  // État de l'abonnement, recalculé sur le téléphone quand il est hors ligne.
+  function abonnement() {
+    const ab = (reglages() || {}).abonnement || { etat: 'actif' };
+    const jour = dateDuJour();
+    if (ab.etat === 'grace' && ab.jusquau && jour > ab.jusquau) return { ...ab, etat: 'bloque' };
+    if (ab.etat === 'actif' && ab.fin && jour > ab.fin) return { ...ab, etat: 'grace' };
+    return ab;
+  }
+
+  // Logo de l'entreprise en grand, GOOD ENGINEERS en petit ; l'appli installée prend le logo de l'entreprise.
+  function majMarque() {
+    const r = reglages();
+    const ent = r && r.entreprise ? r.entreprise : null;
+    self.PrestartMarque.entete(ent, '', ent && r.site && r.site.nom ? r.site.nom : '');
+    self.PrestartMarque.appliquerIcones(ent);
+  }
+
+  async function chargerReglages() {
+    if (!jeton() || !navigator.onLine) return reglages();
+    try {
+      const r = await fetch('/api/appareil/config', { cache: 'no-store', headers: { 'X-Appareil': jeton() } });
+      if (r.ok) {
+        stock.ecrire('appareil', await r.json());
+        majMarque();
+        // première fois avec ce logo : le téléphone fabrique l'icône de l'appli si le chef ne l'a pas déjà fait
+        const ent = await self.PrestartMarque.preparerIcones(reglages().entreprise, '/api/appareil/icones', { 'X-Appareil': jeton() });
+        if (ent && reglages()) { stock.ecrire('appareil', { ...reglages(), entreprise: ent }); majMarque(); }
+      } else if (r.status === 401) { stock.effacer('jeton-appareil'); stock.effacer('appareil'); majMarque(); }
+    } catch { /* hors ligne : on garde les derniers réglages */ }
+    return reglages();
+  }
 
   function evaluer(fiche, reponses) {
     let nc = 0, critiques = 0, manquants = 0, total = 0;
@@ -145,11 +181,11 @@
       for (const f of liste) {
         if (f.erreur) continue;
         let r;
-        const { site, ...corps } = f; // le code du site part dans l'en-tête, pas dans la fiche
+        const { appareil, ...corps } = f; // le jeton du téléphone part dans l'en-tête, pas dans la fiche
         try {
           r = await fetch('/api/prestarts', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Site': stock.lire('code-site', '') || site || '' },
+            headers: { 'Content-Type': 'application/json', 'X-Appareil': jeton() || appareil || '' },
             body: JSON.stringify(corps),
           });
         } catch { break; } // pas de réseau : on réessaiera plus tard
@@ -159,8 +195,16 @@
           await base.mettre('envoyees', { id: f.id, type: f.type, resume: f.resume, statut: j.statut, rempli_le: f.rempli_le, envoye_le: new Date().toISOString() });
           changement = true;
         } else if (r.status === 401) {
-          stock.effacer('code-site');
+          stock.effacer('jeton-appareil'); // téléphone désactivé par le chef : il faudra un nouveau code
+          stock.effacer('appareil');
+          changement = true;
           break;
+        } else if (r.status === 402) {
+          const j = await r.json().catch(() => ({}));
+          const reg = reglages();
+          if (reg && j.abonnement) stock.ecrire('appareil', { ...reg, abonnement: j.abonnement });
+          changement = true;
+          break; // abonnement suspendu : les fiches restent sur le téléphone
         } else if (r.status >= 400 && r.status < 500 && r.status !== 429) {
           const j = await r.json().catch(() => ({}));
           f.erreur = j.erreur || `Refusée (${r.status})`;
@@ -218,26 +262,43 @@
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); invitation = e; majInstallation(); });
   window.addEventListener('appinstalled', () => { invitation = null; majInstallation(); });
 
-  // ---------------------------------------------------------------- code du site
-  function porteCodeSite(suite) {
+  // ---------------------------------------------------------------- activation du téléphone
+  function porteActivation(suite, message) {
+    majMarque();
     app.replaceChildren();
-    const champ = h('input', { type: 'password', inputmode: 'numeric', autocomplete: 'off', 'aria-label': 'Code du site' });
-    const msg = h('p', { class: 'aide' }, 'Demandez le code à votre superviseur. Il n’est demandé qu’une fois sur ce téléphone.');
+    const code = h('input', { class: 'code-activation', type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code',
+      maxlength: '7', placeholder: '000000', 'aria-label': 'Code à 6 chiffres' });
+    const nom = h('input', { type: 'text', maxlength: '60', autocomplete: 'off', placeholder: 'Ex. Ouedraogo Issa, ou Téléphone LV-07',
+      'aria-label': 'Nom du téléphone ou de l’opérateur' });
+    const msg = h('p', { class: 'aide', role: 'alert' }, message || '');
+    const bouton = h('button', { class: 'btn noir', type: 'button' }, 'Activer ce téléphone');
     const valider = async () => {
-      const code = champ.value.trim();
-      if (!code) return;
-      if (!navigator.onLine) { stock.ecrire('code-site', code); suite(); return; }
+      const c = code.value.replace(/\D/g, '');
+      if (c.length !== 6) { msg.textContent = 'Le code a 6 chiffres.'; code.focus(); return; }
+      if (!navigator.onLine) { msg.textContent = 'Il faut du réseau pour activer le téléphone (une seule fois).'; return; }
+      bouton.disabled = true;
       try {
-        const r = await fetch('/api/site/verifier', { method: 'POST', headers: { 'X-Site': code } });
-        if (r.ok) { stock.ecrire('code-site', code); suite(); return; }
-        msg.textContent = r.status === 429 ? 'Trop d’essais : réessayez dans quelques minutes.' : 'Code incorrect.';
-      } catch { stock.ecrire('code-site', code); suite(); }
+        const r = await fetch('/api/appareil/activer', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code: c, nom: nom.value.trim() }) });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) { msg.textContent = j.erreur || 'Activation impossible.'; return; }
+        stock.ecrire('jeton-appareil', j.jeton);
+        stock.ecrire('appareil', { entreprise: j.entreprise, site: j.site, telephone: j.telephone, abonnement: { etat: 'actif' }, engins: [] });
+        await chargerReglages();
+        majMarque();
+        suite();
+      } catch { msg.textContent = 'Pas de réseau : réessayez.'; } finally { bouton.disabled = false; }
     };
+    bouton.addEventListener('click', valider);
+    code.addEventListener('keydown', (e) => { if (e.key === 'Enter') valider(); });
     app.append(h('div', { class: 'porte' },
-      h('h1', { text: 'Code du site' }), msg, champ,
-      h('button', { class: 'btn noir', type: 'button', onclick: valider }, 'Valider')));
-    champ.addEventListener('keydown', (e) => { if (e.key === 'Enter') valider(); });
-    champ.focus();
+      h('h1', { text: 'Activer ce téléphone' }),
+      h('p', { text: 'Tapez le code à 6 chiffres donné par votre chef. Il n’est demandé qu’une fois sur ce téléphone.' }),
+      code,
+      h('label', { class: 'aide', text: 'Nom du téléphone ou de l’opérateur (facultatif)' }), nom,
+      msg, bouton,
+      h('p', { class: 'aide' }, 'Vous êtes chef ? ', h('a', { href: '/superviseur' }, 'Espace chef'))));
+    code.focus();
   }
 
   // ---------------------------------------------------------------- accueil
@@ -251,7 +312,18 @@
     const voixActive = stock.lire('voix', true);
     app.append(h('div', { id: 'zone-installer' }));
     majInstallation();
-    app.append(h('div', { class: `mode-bascule${simple ? ' actif' : ''}` },
+    const ab = abonnement();
+    etatAffiche = ab.etat;
+    if (ab.etat === 'grace') {
+      const reste = ab.jusquau ? Math.max(1, Math.round((Date.parse(ab.jusquau) - Date.parse(dateDuJour())) / 86_400_000) + 1) : null;
+      app.append(h('div', { class: 'bandeau-abonnement grace', role: 'alert' }, h('strong', { text: 'Abonnement terminé. ' }),
+        reste ? `Encore ${reste} jour${reste > 1 ? 's' : ''} d’utilisation. ` : '', 'Prévenez votre responsable.'));
+    }
+    if (ab.etat === 'bloque') {
+      app.append(h('div', { class: 'bandeau-abonnement bloque', role: 'alert' }, h('strong', { text: 'Abonnement suspendu. ' }),
+        'Contactez GOOD ENGINEERS. En attendant, utilisez les fiches papier.'));
+    }
+    if (ab.etat !== 'bloque') app.append(h('div', { class: `mode-bascule${simple ? ' actif' : ''}` },
       h('span', { class: 'mode-icone', svg: ICONE_MODE }),
       h('div', { class: 'mode-texte' }, h('strong', { text: 'Mode images et voix' }),
         h('span', { text: simple ? 'Activé : un point par écran, gros boutons, consignes lues à voix haute.'
@@ -262,9 +334,9 @@
           onclick: () => { stock.ecrire('voix', !voixActive); accueil(); } }, voixActive ? 'Voix : oui' : 'Voix : non') : null,
         h('button', { class: `btn petit${simple ? ' noir' : ''}`, type: 'button', 'aria-pressed': String(simple),
           onclick: () => { stock.ecrire('mode-simple', !simple); accueil(); } }, simple ? 'Désactiver' : 'Activer'))));
-    app.append(h('h1', { class: 'titre-page', text: simple ? 'Choisis ton engin' : 'Nouvelle fiche de pré-démarrage' }));
-    if (simple) self.PrestartSimple.voix.dire(self.PrestartSimple.PHRASES.accueil, 'accueil');
-    const types = h('div', { class: `types${simple ? ' grands' : ''}` });
+    if (ab.etat !== 'bloque') app.append(h('h1', { class: 'titre-page', text: simple ? 'Choisis ton engin' : 'Nouvelle fiche de pré-démarrage' }));
+    if (simple && ab.etat !== 'bloque') self.PrestartSimple.voix.dire(self.PrestartSimple.PHRASES.accueil, 'accueil');
+    const types = h('div', { class: `types${simple ? ' grands' : ''}`, hidden: ab.etat === 'bloque' });
     for (const f of Object.values(FICHES)) {
       const brouillon = stock.lire(`brouillon-${f.id}`, null);
       types.append(h('button', { class: 'type', type: 'button', style: `--acc:${f.accent}`, onclick: () => (simple ? self.PrestartSimple.ouvrir(f.id) : ouvrirFiche(f.id)) },
@@ -275,7 +347,9 @@
     app.append(types);
     const attente = h('section', { class: 'bloc' }, h('h2', { text: 'À envoyer' }), h('div', { id: 'liste-attente' }));
     const recentes = h('section', { class: 'bloc' }, h('h2', { text: 'Dernières fiches envoyées depuis ce téléphone' }), h('div', { id: 'liste-envoyees' }));
-    app.append(attente, recentes, h('p', { class: 'lien-sup' }, h('a', { href: '/superviseur' }, 'Espace superviseur')));
+    const tel = reglages();
+    app.append(attente, recentes, h('p', { class: 'lien-sup' },
+      tel && tel.telephone ? `${tel.telephone.nom} · ` : '', h('a', { href: '/superviseur' }, 'Espace chef')));
     remplirListes();
   }
 
@@ -297,7 +371,12 @@
       zoneA.append(h('ul', { class: 'liste' }, attente.sort((a, b) => b.rempli_le.localeCompare(a.rempli_le))
         .map((f) => ligne(f, f.erreur ? 'ERREUR' : 'ATTENTE', f.erreur ? f.erreur : `Remplie le ${dateFr(f.rempli_le)}`))));
       zoneA.append(h('p', { class: 'aide' }, navigator.onLine ? 'Envoi automatique en cours…' : 'Hors ligne : les fiches partiront dès que le réseau revient.'));
-      const bouton = h('button', { class: 'btn petit', type: 'button', onclick: async () => { bouton.disabled = true; await synchroniser(); remplirListes(); } }, 'Envoyer maintenant');
+      const bouton = h('button', { class: 'btn petit', type: 'button', onclick: async () => {
+        bouton.disabled = true;
+        // une fiche refusée (engin pas encore enregistré, par exemple) est retentée : le chef a pu corriger entre-temps
+        for (const f of attente) if (f.erreur) { delete f.erreur; await base.mettre('attente', f); }
+        await synchroniser(); remplirListes();
+      } }, 'Envoyer maintenant');
       zoneA.append(h('p', {}, bouton));
     }
     zoneE.replaceChildren();
@@ -402,7 +481,24 @@
       const id = `champ-${c.key}`;
       const lab = h('label', { for: id }, c.label, c.required ? h('span', { class: 'req', text: ' *' }) : null);
       let saisie;
-      if (c.type === 'choice') {
+      if (c.role === 'equipement') {
+        const liste = enginsDe(f.id);
+        saisie = h('select', { id, onchange: (e) => {
+          etat.champs[c.key] = e.target.value;
+          appliquerModele(liste.find((g) => g.numero === e.target.value));
+          blocsChamps[c.key].classList.remove('invalide');
+          sauver();
+        } }, h('option', { value: '' }, liste.length ? 'Choisir l’engin…' : 'Aucun engin enregistré pour ce type'),
+        liste.map((g) => h('option', { value: g.numero }, g.modele ? `${g.numero} · ${g.modele}` : g.numero)));
+        saisie.value = liste.some((g) => g.numero === etat.champs[c.key]) ? etat.champs[c.key] : '';
+        etat.champs[c.key] = saisie.value;
+        if (!liste.length) {
+          blocsChamps[c.key] = h('div', { class: 'champ' }, lab, saisie,
+            h('p', { class: 'aide', text: 'Votre chef doit d’abord enregistrer ses engins dans l’espace chef.' }));
+          champsBloc.append(blocsChamps[c.key]);
+          continue;
+        }
+      } else if (c.type === 'choice') {
         const groupe = h('div', { class: 'segments', role: 'group', 'aria-label': c.label });
         for (const o of c.options) {
           const b = h('button', { type: 'button', 'aria-pressed': String(etat.champs[c.key] === o), onclick: () => {
@@ -424,8 +520,20 @@
       blocsChamps[c.key] = h('div', { class: 'champ' }, lab, saisie);
       champsBloc.append(blocsChamps[c.key]);
     }
+    const site = (reglages() || {}).site;
     form.append(h('section', { class: 'bloc' }, h('h2', { text: 'Informations' }), champsBloc,
-      f.site ? h('p', { class: 'aide' }, `Site : ${f.site}`) : null));
+      site && site.nom ? h('p', { class: 'aide' }, `Site : ${site.nom}`) : null));
+
+    // Le modèle de l'engin enregistré par le chef remplit le type d'engin (pelle, tombereau…).
+    function appliquerModele(g) {
+      if (!g || !g.modele) return;
+      for (const c of f.fields) {
+        if (c.type !== 'choice' || c.key === 'shift' || !c.options.includes(g.modele)) continue;
+        etat.champs[c.key] = g.modele;
+        for (const b of blocsChamps[c.key].querySelectorAll('.segments button')) b.setAttribute('aria-pressed', String(b.textContent === g.modele));
+        blocsChamps[c.key].classList.remove('invalide');
+      }
+    }
 
     // Rubriques et points
     for (const s of f.sections) {
@@ -545,7 +653,7 @@
       id: etat.id, type: f.id, champs: etat.champs, reponses: etat.reponses, defauts: garder(etat.defauts), photos: garder(etat.photos),
       commentaire: etat.commentaire || '', signature, rempli_le: new Date().toISOString(),
       resume: `${f.title} · ${equipement} · ${operateur}`,
-      site: stock.lire('code-site', ''),
+      appareil: jeton(),
     };
     await base.mettre('attente', fiche);
     await majAttente();
@@ -598,7 +706,11 @@
     majReseau();
     window.addEventListener('online', () => { majReseau(); synchroniser(); });
     window.addEventListener('offline', majReseau);
-    document.addEventListener('synchro', remplirListes);
+    document.addEventListener('synchro', () => {
+      if (!jeton() && $('#liste-attente')) { porteActivation(() => { accueil(); synchroniser(); }, 'Ce téléphone n’est plus activé : demandez un nouveau code à votre chef. Les fiches en attente sont gardées.'); return; }
+      if (!$('#liste-attente')) return;
+      if (abonnement().etat !== etatAffiche) accueil(); else remplirListes();
+    });
     try {
       navigator.serviceWorker?.addEventListener?.('message', (e) => {
         if (e.data && e.data.type === 'synchro') { majAttente(); remplirListes(); }
@@ -611,20 +723,19 @@
         h('p', { text: 'Ouvrez l’appli une première fois avec du réseau pour la charger sur ce téléphone.' })));
       return;
     }
-    try {
-      const r = await fetch('/api/config', { cache: 'no-store' });
-      if (r.ok) { config = await r.json(); stock.ecrire('config', config); }
-    } catch { /* hors ligne : on garde la dernière config connue */ }
+    majMarque();
+    await chargerReglages();
     if (await majAttente()) demanderEnvoiArrierePlan();
     const suite = () => { accueil(); synchroniser(); };
-    if (config.codeSiteRequis && !stock.lire('code-site', '')) porteCodeSite(suite);
+    if (!jeton()) porteActivation(suite);
     else suite();
-    setInterval(synchroniser, 60_000);
+    setInterval(() => { synchroniser(); }, 60_000);
+    setInterval(() => { chargerReglages(); }, 15 * 60_000);
   }
 
   self.Prestart = {
     h, stock, base, evaluer, synchroniser, majAttente, uuid, valeursParDefaut, zoneSignature, zonePhoto, reduirePhoto,
-    enregistrerFiche, accueil, LIBELLE,
+    enregistrerFiche, accueil, LIBELLE, reglages, enginsDe, abonnement, porteActivation,
     get fiches() { return FICHES; },
   };
 

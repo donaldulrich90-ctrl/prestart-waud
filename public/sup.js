@@ -27,60 +27,182 @@
   const pad = (n) => String(n).padStart(2, '0');
   const ilYa = (jours) => { const d = new Date(Date.now() - jours * 86400000); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 
-  let code = '';
-  try { code = sessionStorage.getItem('code-sup') || localStorage.getItem('code-sup') || ''; } catch { /* rien */ }
+  let moi = null;
+  let PARC = { sites: [], engins: [], telephones: [], compteurs: {}, limites: {} };
   let FICHES = null;
   let minuterie = null;
+  const CATEG = { lv: 'Véhicule léger (LV)', engin: 'Engin lourd', foreuse: 'Foreuse' };
+  const MODELES = { engin: ['Pelle', 'Chargeuse', 'Tombereau', 'Bulldozer', 'Niveleuse', 'Autre'] };
 
   async function appel(url, options = {}) {
-    const r = await fetch(url, { ...options, headers: { ...(options.headers || {}), 'X-Code': code } });
-    if (r.status === 401) { oublier(); throw new Error('Code incorrect'); }
+    const r = await fetch(url, { credentials: 'same-origin', ...options });
+    if (r.status === 401) { const j = await r.json().catch(() => ({})); porteConnexion(j.erreur); throw new Error('Session terminée'); }
+    if (r.status === 402) { const j = await r.json().catch(() => ({})); pageBloquee(j.erreur); throw new Error(j.erreur || 'Abonnement suspendu'); }
     if (!r.ok) {
       const j = await r.json().catch(() => ({}));
       throw new Error(j.erreur || `Erreur ${r.status}`);
     }
     return r;
   }
+  const envoyerJson = (url, corps) => appel(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps || {}) });
 
-  function oublier() {
-    code = '';
-    try { sessionStorage.removeItem('code-sup'); localStorage.removeItem('code-sup'); } catch { /* rien */ }
-  }
-
-  // ---------------------------------------------------------------- connexion
-  function connexion(msgInitial) {
+  // ---------------------------------------------------------------- connexion par le portail GOOD ENGINEERS
+  function porteConnexion(message) {
     clearInterval(minuterie);
     $('#deconnexion').hidden = true;
-    app.replaceChildren();
-    const champ = h('input', { type: 'password', autocomplete: 'current-password', 'aria-label': 'Code superviseur' });
-    const garder = h('input', { type: 'checkbox', id: 'garder' });
-    const msg = h('p', { class: 'aide', text: msgInitial || 'Entrez le code superviseur défini sur le serveur.' });
-    const valider = async () => {
-      const essai = champ.value.trim();
-      if (!essai) return;
-      try {
-        const r = await fetch('/api/superviseur/connexion', { method: 'POST', headers: { 'X-Code': essai } });
-        if (!r.ok) {
-          const j = await r.json().catch(() => ({}));
-          msg.textContent = j.erreur || 'Code incorrect.';
-          return;
-        }
-        code = essai;
-        try { (garder.checked ? localStorage : sessionStorage).setItem('code-sup', code); } catch { /* rien */ }
-        tableau();
-      } catch { msg.textContent = 'Serveur injoignable : vérifiez le réseau.'; }
-    };
-    champ.addEventListener('keydown', (e) => { if (e.key === 'Enter') valider(); });
-    app.append(h('div', { class: 'porte' }, h('h1', { text: 'Espace superviseur' }), msg, champ,
-      h('p', {}, h('label', {}, garder, ' Rester connecté sur cet ordinateur')),
-      h('button', { class: 'btn noir', type: 'button', onclick: valider }, 'Se connecter')));
-    champ.focus();
+    $('#maj').hidden = true;
+    const portail = (moi && moi.portail) || 'https://geportail.duckdns.org';
+    app.replaceChildren(h('div', { class: 'porte' },
+      h('h1', { text: 'Espace chef' }),
+      h('p', { text: message && message !== 'Session terminée' ? message : 'Connectez-vous depuis le portail GOOD ENGINEERS, puis ouvrez le module Prestart.' }),
+      h('p', {}, h('a', { class: 'btn noir', href: `${portail}/go/prestart/` }, 'Ouvrir depuis le portail'))));
   }
 
-  // ---------------------------------------------------------------- tableau de bord
-  function tableau() {
+  function pageBloquee(message) {
+    clearInterval(minuterie);
+    app.replaceChildren(h('div', { class: 'porte' },
+      h('h1', { text: 'Abonnement suspendu' }),
+      h('p', { text: message || 'Contactez GOOD ENGINEERS pour renouveler votre abonnement Prestart.' }),
+      h('p', { class: 'aide', text: 'Vos fiches sont conservées : elles seront de nouveau visibles dès le renouvellement.' })));
+  }
+
+  function majEntete() {
+    if (!moi) return;
+    self.PrestartMarque.entete(moi.entreprise, 'Prestart · espace chef');
+    document.title = `Prestart · ${moi.entreprise.nom} — espace chef`;
+    $('#qui').textContent = moi.nom;
+    $('#qui').hidden = false;
     $('#deconnexion').hidden = false;
-    app.replaceChildren(
+  }
+
+  const ONGLETS = [['fiches', 'Fiches'], ['engins', 'Engins'], ['telephones', 'Téléphones'], ['sites', 'Sites'], ['abonnement', 'Abonnement']];
+  let ongletActif = 'fiches';
+
+  function cadre() {
+    const nav = h('nav', { class: 'onglets', 'aria-label': 'Sections' }, ONGLETS.map(([cle, lib]) =>
+      h('button', { type: 'button', class: 'onglet', 'aria-current': String(cle === ongletActif), onclick: () => { ongletActif = cle; afficherOnglet(); } }, lib)));
+    const ab = moi.abonnement;
+    const bandeau = ab.etat === 'grace'
+      ? h('div', { class: 'bandeau-abonnement grace', role: 'alert' }, h('strong', { text: 'Abonnement terminé. ' }),
+        `Le Prestart reste utilisable jusqu’au ${jourFr(ab.jusquau)} (${ab.jours_restants} jour${ab.jours_restants > 1 ? 's' : ''}). Contactez GOOD ENGINEERS pour le renouveler.`)
+      : null;
+    app.replaceChildren(bandeau || '', nav, h('div', { id: 'contenu' }));
+  }
+
+  async function afficherOnglet() {
+    for (const b of document.querySelectorAll('.onglet')) b.setAttribute('aria-current', String(b.textContent === Object.fromEntries(ONGLETS)[ongletActif]));
+    clearInterval(minuterie);
+    $('#maj').hidden = true;
+    const zone = $('#contenu');
+    if (ongletActif === 'fiches') { tableau(zone); return; }
+    try { PARC = await (await appel('/api/superviseur/parc')).json(); } catch (e) { zone.replaceChildren(h('p', { class: 'message', text: e.message })); return; }
+    if (ongletActif === 'engins') vueEngins(zone);
+    else if (ongletActif === 'telephones') vueTelephones(zone);
+    else if (ongletActif === 'sites') vueSites(zone);
+    else vueAbonnement(zone);
+  }
+
+  const estAdmin = () => moi && moi.role === 'admin';
+  const compteur = (quoi, lib) => h('p', { class: `compteur${PARC.compteurs[quoi] >= PARC.limites[quoi] ? ' plein' : ''}` },
+    h('strong', { text: `${PARC.compteurs[quoi]} / ${PARC.limites[quoi]}` }), ` ${lib} de votre forfait`);
+  const nomSite = (id) => (PARC.sites.find((x) => x.id === id) || {}).nom || '';
+  const messageAdmin = () => (estAdmin() ? null : h('p', { class: 'aide', text: 'Seul l’administrateur du compte de votre entreprise peut modifier cette liste.' }));
+
+  async function action(fn, err) {
+    try { PARC = await (await fn()).json(); afficherOnglet(); }
+    catch (e) { if (err) err.textContent = e.message; }
+  }
+
+  // ---------------------------------------------------------------- engins
+  function vueEngins(zone) {
+    const err = h('p', { class: 'aide', role: 'alert' });
+    const numero = h('input', { type: 'text', maxlength: '20', placeholder: 'Ex. T-12', 'aria-label': 'Numéro de l’engin' });
+    const categorie = h('select', { 'aria-label': 'Type' }, Object.entries(CATEG).map(([k, v]) => h('option', { value: k }, v)));
+    const modele = h('input', { type: 'text', maxlength: '40', list: 'modeles-engins', placeholder: 'Ex. Tombereau, Toyota Hilux…', 'aria-label': 'Modèle' });
+    const liste = h('datalist', { id: 'modeles-engins' }, MODELES.engin.map((m) => h('option', { value: m })));
+    const site = h('select', { 'aria-label': 'Site' }, h('option', { value: '' }, 'Tous les sites'),
+      PARC.sites.filter((x) => x.actif).map((x) => h('option', { value: String(x.id) }, x.nom)));
+    const ajouter = () => {
+      if (!numero.value.trim()) { err.textContent = 'Indiquez le numéro de l’engin.'; numero.focus(); return; }
+      action(() => envoyerJson('/api/superviseur/engins', { numero: numero.value, categorie: categorie.value, modele: modele.value, site_id: site.value || null }), err);
+    };
+    const corps = h('tbody', {}, PARC.engins.map((g) => h('tr', { class: g.actif ? '' : 'inactif' },
+      h('td', {}, h('strong', { text: g.numero })), h('td', { text: CATEG[g.categorie] || g.categorie }), h('td', { text: g.modele || '—' }),
+      h('td', { text: g.site_id ? nomSite(g.site_id) : 'Tous' }),
+      h('td', {}, estAdmin() ? h('button', { class: 'btn petit', type: 'button',
+        onclick: () => action(() => envoyerJson(`/api/superviseur/engins/${g.id}`, { actif: !g.actif }), err) }, g.actif ? 'Retirer' : 'Remettre') : (g.actif ? 'Actif' : 'Retiré')))));
+    zone.replaceChildren(h('section', { class: 'bloc' }, h('h2', { text: 'Engins' }),
+      compteur('engins', 'engins'),
+      h('p', { class: 'aide', text: 'Les opérateurs choisissent leur engin dans cette liste. Un engin retiré libère une place du forfait ; ses anciennes fiches sont gardées.' }),
+      estAdmin() ? h('div', { class: 'filtres' },
+        h('label', {}, 'Numéro', numero), h('label', {}, 'Type', categorie), h('label', {}, 'Modèle (facultatif)', modele, liste),
+        h('label', {}, 'Site', site), h('button', { class: 'btn petit noir', type: 'button', onclick: ajouter }, 'Ajouter l’engin')) : messageAdmin(),
+      err,
+      PARC.engins.length ? h('div', { class: 'scroll' }, h('table', { class: 'hist' },
+        h('thead', {}, h('tr', {}, ['Numéro', 'Type', 'Modèle', 'Site', ''].map((t) => h('th', { scope: 'col', text: t })))), corps))
+        : h('p', { class: 'vide', text: 'Aucun engin enregistré.' })));
+  }
+
+  // ---------------------------------------------------------------- téléphones
+  function vueTelephones(zone) {
+    const err = h('p', { class: 'aide', role: 'alert' });
+    const corps = h('tbody', {}, PARC.telephones.map((t) => h('tr', { class: t.actif ? '' : 'inactif' },
+      h('td', {}, h('strong', { text: t.nom })), h('td', { text: nomSite(t.site_id) }),
+      h('td', { text: dateFr(t.cree_le) }), h('td', { text: t.vu_le ? dateFr(t.vu_le) : '—' }),
+      h('td', {}, estAdmin() ? h('button', { class: 'btn petit', type: 'button',
+        onclick: () => action(() => envoyerJson(`/api/superviseur/telephones/${t.id}`, { actif: !t.actif }), err) }, t.actif ? 'Désactiver' : 'Réactiver') : (t.actif ? 'Activé' : 'Désactivé')))));
+    zone.replaceChildren(h('section', { class: 'bloc' }, h('h2', { text: 'Téléphones des opérateurs' }),
+      compteur('telephones', 'téléphones'),
+      h('p', { class: 'aide' }, 'Pour ajouter un téléphone : ouvrez ', h('strong', { text: location.origin }),
+        ' sur le téléphone et tapez le code à 6 chiffres du site (onglet Sites). Un téléphone perdu ou changé se désactive ici : sa place du forfait est libérée.'),
+      err,
+      PARC.telephones.length ? h('div', { class: 'scroll' }, h('table', { class: 'hist' },
+        h('thead', {}, h('tr', {}, ['Téléphone', 'Site', 'Activé le', 'Dernier passage', ''].map((x) => h('th', { scope: 'col', text: x })))), corps))
+        : h('p', { class: 'vide', text: 'Aucun téléphone activé.' })));
+  }
+
+  // ---------------------------------------------------------------- sites
+  function vueSites(zone) {
+    const err = h('p', { class: 'aide', role: 'alert' });
+    const nom = h('input', { type: 'text', maxlength: '80', placeholder: 'Ex. Mine de Bomboré', 'aria-label': 'Nom du site' });
+    const ajouter = () => {
+      if (!nom.value.trim()) { err.textContent = 'Indiquez le nom du site.'; nom.focus(); return; }
+      action(() => envoyerJson('/api/superviseur/sites', { nom: nom.value }), err);
+    };
+    zone.replaceChildren(h('section', { class: 'bloc' }, h('h2', { text: 'Sites' }),
+      compteur('sites', 'sites'),
+      h('p', { class: 'aide', text: 'Chaque site a son code à 6 chiffres : l’opérateur le tape une seule fois pour activer son téléphone. Changez le code s’il a circulé hors de l’équipe (les téléphones déjà activés continuent).' }),
+      estAdmin() ? h('div', { class: 'filtres' }, h('label', {}, 'Nouveau site', nom),
+        h('button', { class: 'btn petit noir', type: 'button', onclick: ajouter }, 'Ajouter le site')) : messageAdmin(),
+      err,
+      PARC.sites.length ? h('div', { class: 'sites' }, PARC.sites.map((x) => h('article', { class: `site${x.actif ? '' : ' inactif'}` },
+        h('div', {}, h('strong', { text: x.nom }), h('span', { class: 'aide', text: ` · ${x.telephones} téléphone(s)` })),
+        h('div', { class: 'code-site', 'aria-label': `Code d’activation : ${x.code.split('').join(' ')}`, text: x.actif ? x.code.replace(/(\d{3})(\d{3})/, '$1 $2') : '— — —' }),
+        estAdmin() ? h('div', { class: 'actions' },
+          x.actif ? h('button', { class: 'btn petit', type: 'button', onclick: () => action(() => envoyerJson(`/api/superviseur/sites/${x.id}/code`), err) }, 'Nouveau code') : null,
+          h('button', { class: 'btn petit', type: 'button', onclick: () => action(() => envoyerJson(`/api/superviseur/sites/${x.id}`, { actif: !x.actif }), err) }, x.actif ? 'Fermer le site' : 'Rouvrir')) : null)))
+        : h('p', { class: 'vide', text: 'Aucun site : commencez par ajouter un site.' })));
+  }
+
+  // ---------------------------------------------------------------- abonnement
+  function vueAbonnement(zone) {
+    const ab = moi.abonnement;
+    const etat = { actif: 'Actif', grace: 'Terminé : période de grâce', bloque: 'Suspendu' }[ab.etat];
+    const ligne = (lib, val) => h('div', {}, h('span', { text: lib }), val);
+    zone.replaceChildren(h('section', { class: 'bloc' }, h('h2', { text: 'Abonnement Prestart' }),
+      h('div', { class: 'grille-infos' },
+        ligne('État', etat),
+        ligne('Fin', ab.fin ? jourFr(ab.fin) : 'Sans date de fin'),
+        ab.etat === 'grace' ? ligne('Utilisable jusqu’au', jourFr(ab.jusquau)) : null,
+        ligne('Engins', `${PARC.compteurs.engins} / ${PARC.limites.engins}`),
+        ligne('Téléphones', `${PARC.compteurs.telephones} / ${PARC.limites.telephones}`),
+        ligne('Sites', `${PARC.compteurs.sites} / ${PARC.limites.sites}`)),
+      h('p', { class: 'aide', text: 'Pour changer de forfait ou renouveler, contactez GOOD ENGINEERS. Le forfait et les factures se gèrent dans le portail GOOD ENGINEERS.' })));
+  }
+
+  // ---------------------------------------------------------------- fiches du jour, défauts, historique
+  function tableau(zone) {
+    zone.replaceChildren(
       h('h1', { class: 'titre-page', id: 'titre-jour', text: 'Fiches du jour' }),
       h('div', { class: 'kpis', id: 'kpis' }),
       h('section', { class: 'bloc', id: 'bloc-ouverts' }, h('h2', { text: 'Défauts à traiter' }),
@@ -93,6 +215,7 @@
   }
 
   async function rafraichir() {
+    if (!$('#kpis')) return;
     try {
       const r = await (await appel('/api/superviseur/resume')).json();
       $('#titre-jour').textContent = `Fiches du ${jourFr(r.jour)}`;
@@ -104,11 +227,13 @@
       if (!r.ouverts.length) zone.append(h('p', { class: 'vide', text: 'Aucun défaut en attente.' }));
       for (const f of r.ouverts) zone.append(carteOuverte(f));
       const m = $('#maj');
+      m.hidden = false;
       m.className = 'puce en-ligne';
       m.textContent = `À jour ${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`;
     } catch (e) {
-      if (!code) { connexion('Session expirée : entrez de nouveau le code.'); return; }
+      if (e.message === 'Session terminée') return;
       const m = $('#maj');
+      m.hidden = false;
       m.className = 'puce hors-ligne';
       m.textContent = 'Serveur injoignable';
     }
@@ -153,7 +278,8 @@
     const statut = h('select', {}, h('option', { value: '' }, 'Tous'),
       Object.entries(LIBELLE).map(([k, v]) => h('option', { value: k }, v)));
     const q = h('input', { type: 'search', placeholder: 'Engin ou opérateur' });
-    const params = () => new URLSearchParams({ du: du.value, au: au.value, type: type.value, statut: statut.value, q: q.value.trim() });
+    const site = h('select', {}, h('option', { value: '' }, 'Tous'), PARC.sites.map((x) => h('option', { value: String(x.id) }, x.nom)));
+    const params = () => new URLSearchParams({ du: du.value, au: au.value, type: type.value, statut: statut.value, site: site.value, q: q.value.trim() });
     const corps = h('tbody');
     const info = h('p', { class: 'aide' });
     chercher = async () => {
@@ -163,7 +289,7 @@
         info.textContent = `${j.fiches.length} fiche(s)${j.fiches.length >= 1000 ? ' (1000 au plus : affinez les filtres)' : ''}`;
         for (const f of j.fiches) {
           corps.append(h('tr', { class: 'clic', tabindex: '0', onclick: () => voir(f.id), onkeydown: (e) => { if (e.key === 'Enter') voir(f.id); } },
-            h('td', { text: jourFr(f.date) }), h('td', { text: f.shift || '' }), h('td', { text: FICHES[f.type]?.title || f.type }),
+            h('td', { text: jourFr(f.date) }), h('td', { text: f.shift || '' }), h('td', { text: nomSite(f.site_id) }), h('td', { text: FICHES[f.type]?.title || f.type }),
             h('td', { text: f.equipement }), h('td', { text: f.operateur }),
             h('td', {}, h('span', { class: `statut ${f.statut}`, text: LIBELLE[f.statut] })),
             h('td', { text: f.nb_nc ? `${f.nb_nc}${f.nb_critiques ? ` (dont ${f.nb_critiques} ★)` : ''}` : '—' }),
@@ -179,14 +305,15 @@
         setTimeout(() => URL.revokeObjectURL(a.href), 5000);
       } catch (e) { info.textContent = e.message; }
     };
-    for (const el of [du, au, type, statut]) el.addEventListener('change', () => chercher());
+    for (const el of [du, au, type, statut, site]) el.addEventListener('change', () => chercher());
     q.addEventListener('input', () => { clearTimeout(q.t); q.t = setTimeout(() => chercher(), 300); });
     const bloc = h('section', { class: 'bloc', id: 'bloc-hist' }, h('h2', { text: 'Historique' }),
       h('div', { class: 'filtres' },
-        h('label', {}, 'Du', du), h('label', {}, 'Au', au), h('label', {}, 'Fiche', type), h('label', {}, 'Statut', statut),
+        h('label', {}, 'Du', du), h('label', {}, 'Au', au), PARC.sites.length > 1 ? h('label', {}, 'Site', site) : null,
+        h('label', {}, 'Fiche', type), h('label', {}, 'Statut', statut),
         h('label', {}, 'Recherche', q), h('button', { class: 'btn petit', type: 'button', onclick: exporter }, 'Exporter (CSV, Excel)')),
       info, h('div', { class: 'scroll' }, h('table', { class: 'hist' },
-        h('thead', {}, h('tr', {}, ['Date', 'Shift', 'Fiche', 'Équipement', 'Opérateur', 'Statut', 'Non conformes', 'Suivi'].map((t) => h('th', { scope: 'col', text: t })))),
+        h('thead', {}, h('tr', {}, ['Date', 'Shift', 'Site', 'Fiche', 'Équipement', 'Opérateur', 'Statut', 'Non conformes', 'Suivi'].map((t) => h('th', { scope: 'col', text: t })))),
         corps)));
     setTimeout(() => chercher(), 0);
     return bloc;
@@ -238,14 +365,26 @@
   // ---------------------------------------------------------------- démarrage
   $('#fermer').addEventListener('click', () => $('#detail').close());
   $('#imprimer').addEventListener('click', () => window.print());
-  $('#deconnexion').addEventListener('click', () => { oublier(); connexion(); });
+  $('#deconnexion').addEventListener('click', async () => {
+    try { await fetch('/api/superviseur/deconnexion', { method: 'POST', credentials: 'same-origin' }); } catch { /* rien */ }
+    moi = null;
+    $('#qui').hidden = true;
+    porteConnexion('Vous êtes déconnecté. Pour revenir, passez par le portail GOOD ENGINEERS.');
+  });
 
   (async () => {
     try { FICHES = await (await fetch('/fiches.json', { cache: 'no-cache' })).json(); } catch {
       app.replaceChildren(h('p', { class: 'message', text: 'Serveur injoignable : vérifiez le réseau.' }));
       return;
     }
-    if (!code) { connexion(); return; }
-    try { await appel('/api/superviseur/connexion', { method: 'POST' }); tableau(); } catch { connexion(); }
+    try { moi = await (await appel('/api/superviseur/moi')).json(); } catch { return; }
+    majEntete();
+    // icône de l'appli des téléphones, tirée du logo de l'entreprise (fabriquée ici, une seule fois par logo)
+    self.PrestartMarque.preparerIcones(moi.entreprise, '/api/superviseur/icones').then((ent) => { if (ent) moi.entreprise = ent; });
+    if (moi.abonnement.etat === 'bloque') { pageBloquee(); return; }
+    try { PARC = await (await appel('/api/superviseur/parc')).json(); } catch { return; }
+    cadre();
+    if (!PARC.sites.length && estAdmin()) ongletActif = 'sites';
+    afficherOnglet();
   })();
 })();

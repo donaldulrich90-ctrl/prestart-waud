@@ -1,8 +1,8 @@
 'use strict';
 /* Garde l'appli opérateur sur le téléphone pour qu'elle s'ouvre sans réseau.
    Changez VERSION à chaque mise à jour des fichiers de l'appli. */
-const VERSION = 'prestart-ge-v4';
-const FICHIERS = ['/', '/index.html', '/style.css', '/app.js', '/simple.js', '/icones.js', '/fiches.json', '/logo-ge.png',
+const VERSION = 'prestart-ge-v6';
+const FICHIERS = ['/', '/index.html', '/style.css', '/app.js', '/simple.js', '/icones.js', '/marque.js', '/fiches.json', '/logo-ge.png',
   '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -68,11 +68,11 @@ async function envoyerFiches() {
   let changement = false;
   for (const f of liste) {
     if (f.erreur) continue;
-    const { site, ...corps } = f;
+    const { appareil, ...corps } = f;
     // Sans réseau, fetch échoue : l'erreur remonte et le téléphone réessaiera plus tard.
     const r = await fetch('/api/prestarts', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Site': site || '' },
+      headers: { 'Content-Type': 'application/json', 'X-Appareil': appareil || '' },
       body: JSON.stringify(corps),
     });
     if (r.ok) {
@@ -81,8 +81,8 @@ async function envoyerFiches() {
       await requete(db, 'envoyees', 'readwrite', (s) => s.put({ id: f.id, type: f.type, resume: f.resume, statut: j.statut,
         rempli_le: f.rempli_le, envoye_le: new Date().toISOString() }));
       changement = true;
-    } else if (r.status === 401) {
-      break; // code du site à redonner : l'appli le demandera à sa prochaine ouverture
+    } else if (r.status === 401 || r.status === 402) {
+      break; // téléphone désactivé ou abonnement suspendu : l'appli s'en occupe à sa prochaine ouverture
     } else if (r.status >= 400 && r.status < 500 && r.status !== 429) {
       const j = await r.json().catch(() => ({}));
       f.erreur = j.erreur || `Refusée (${r.status})`;

@@ -1,13 +1,19 @@
 # Prestart GOOD ENGINEERS
 
-Application web des fiches d’inspection pré-démarrage de GOOD ENGINEERS :
-véhicules légers (LV), engins lourds et foreuses. Elle reprend les fiches papier : mêmes rubriques, mêmes points,
-un dessin par point, et ✓ conforme / ✗ non conforme / SO sans objet.
+Application web des fiches d’inspection pré-démarrage, vendue par abonnement par GOOD ENGINEERS à des entreprises
+clientes : véhicules légers (LV), engins lourds et foreuses. Elle reprend les fiches papier : mêmes rubriques,
+mêmes points, un dessin par point, et ✓ conforme / ✗ non conforme / SO sans objet.
+
+Chaque entreprise cliente a son espace séparé, à son nom et à son logo (« par GOOD ENGINEERS » en petit).
+Son abonnement (nombre d’engins, de téléphones et de sites, date de fin) se gère dans le portail GOOD ENGINEERS.
 
 ## Ce que fait l’application
 
 **Opérateurs (téléphone)** — adresse principale `/`
-- Choisir la fiche (LV, engin lourd ou foreuse), remplir les informations (date, heure et shift sont préremplis).
+- **Activation, une seule fois** : l’opérateur tape le code à 6 chiffres du site, donné par son chef.
+  Le téléphone prend alors le nom, le logo et la liste des engins de l’entreprise.
+- Choisir la fiche (LV, engin lourd ou foreuse), puis l’engin dans la liste enregistrée par le chef
+  (date, heure et shift sont préremplis ; le type d’engin vient de la liste).
 - Pour chaque point : ✓, ✗ ou SO. Si ✗, décrire le défaut et/ou le prendre en photo (facultatif). Les points ★ sont critiques.
 - Signer avec le doigt, puis valider. Le résultat s’affiche aussitôt :
   - **Apte** : tout est ✓ ou SO, démarrage autorisé ;
@@ -17,16 +23,17 @@ un dessin par point, et ✓ conforme / ✗ non conforme / SO sans objet.
   sur le téléphone (« 1 à envoyer ») et partent toutes seules quand le réseau revient : sur Android, même si l’appli
   est fermée ; sur iPhone et iPad, à la prochaine ouverture de l’appli avec du réseau.
 - Une fiche commencée est gardée comme brouillon si l’opérateur quitte l’écran.
-- Installable comme une appli sur téléphone et tablette : bouton « Installer » en haut de l’accueil (Android),
-  ou dans Safari : Partager › « Sur l’écran d’accueil » (iPhone, iPad). Il faut que l’appli soit en HTTPS.
+- Installable comme une appli sur téléphone et tablette, **avec le logo de l’entreprise comme icône** : bouton
+  « Installer » en haut de l’accueil (Android), ou dans Safari : Partager › « Sur l’écran d’accueil » (iPhone, iPad).
+  Installez-la après l’activation du téléphone. Il faut que l’appli soit en HTTPS.
 
 **Mode images et voix** (pour les opérateurs qui lisent peu) — bouton « Activer » en haut de l’accueil
 - Le réglage reste sur le téléphone : on l’active une fois pour l’opérateur.
 - Un écran par étape, avec un grand dessin et la consigne lue à voix haute (bouton haut-parleur pour réécouter).
 - « C’est toi ? » : le nom de l’opérateur est écrit une seule fois sur le téléphone (le chef peut aider),
   ensuite il suffit d’appuyer sur « C’EST MOI ».
-- Numéro de l’engin et compteur sur un gros clavier à chiffres ; les numéros déjà tapés sur ce téléphone
-  sont proposés en boutons. Type d’engin et méthode de forage se choisissent sur des dessins.
+- L’engin se choisit en touchant son gros bouton (numéro et modèle) ; le compteur se tape sur un gros clavier
+  à chiffres. Méthode de forage sur des dessins.
 - Chaque point : gros boutons **BON** (vert), **PAS BON** (rouge), **PAS CONCERNÉ** (gris). Les points ★
   portent un panneau stop « Point important ».
 - Après « PAS BON » : une photo du problème remplace le texte.
@@ -34,12 +41,39 @@ un dessin par point, et ✓ conforme / ✗ non conforme / SO sans objet.
   rouge « Ne démarre pas, appelle la maintenance ». Signature au doigt, puis ENVOYER.
 - La voix est celle du téléphone, en français. Pour une autre langue, voir « Voix en mooré, dioula… » plus bas.
 
-**Superviseur (ordinateur ou téléphone)** — adresse `/superviseur`
-- Fiches du jour : nombre reçu, aptes, sous réserve, inaptes.
-- Défauts à traiter : fiches avec au moins un ✗, les engins inaptes en tête ; bouton « Marquer traité »
-  (qui a traité, note).
-- Historique avec filtres (dates, type de fiche, statut, engin ou opérateur), détail complet d’une fiche
-  avec la signature et les photos des défauts (clic pour agrandir), impression, export CSV qui s’ouvre dans Excel.
+**Espace chef (ordinateur ou téléphone)** — adresse `/superviseur`, ouverte **depuis le portail GOOD ENGINEERS**
+(connexion unique : pas de mot de passe propre au Prestart).
+- **Fiches** : fiches du jour (aptes, sous réserve, inaptes), défauts à traiter (inaptes en tête, « Marquer traité »),
+  historique avec filtres (dates, site, type de fiche, statut, engin ou opérateur), détail avec signature et photos,
+  impression, export CSV qui s’ouvre dans Excel.
+- **Engins**, **Téléphones**, **Sites** : l’administrateur du compte client enregistre ses engins et ses sites
+  (chaque site a son code d’activation), désactive un téléphone perdu, change un code qui a circulé —
+  dans la limite de son forfait. Un chef non administrateur voit ces listes sans les modifier.
+- **Abonnement** : état, date de fin, et utilisation du forfait (par exemple « 12 / 20 engins »).
+
+**Fin d’abonnement** : 7 jours de grâce avec un avertissement sur les téléphones et dans l’espace chef, puis
+blocage : plus de nouvelle fiche (les opérateurs reprennent les fiches papier), espace chef fermé. Rien n’est
+effacé : les fiches gardées sur les téléphones partent dès le renouvellement.
+
+## Abonnements : liaison avec le portail GOOD ENGINEERS
+
+Le portail est la seule source des abonnements. Il appelle le Prestart avec l’en-tête `X-Service-Key`
+(même valeur que `SERVICE_API_KEY` des deux côtés) :
+
+| Appel | Rôle |
+|---|---|
+| `POST /api/service/enterprise` | crée ou met à jour l’entreprise : `{tenant, name, logo, active, fin, max_engins, max_telephones, max_sites}` |
+| `POST /api/service/module-state` | active ou suspend : `{tenant, active}` (suspension : 7 jours de grâce puis blocage) |
+| `GET /api/service/usage?tenant=` | engins, téléphones, sites utilisés, fiches du mois, limites, état de l’abonnement |
+| `GET /api/service/metrics?tenant=&start=&end=` | nombre de fiches, aptes, réserves, inaptes, défauts ouverts |
+
+Les chefs arrivent par `GET /sso?token=…` : jeton JWT HS256 signé avec `SSO_SHARED_SECRET`, émetteur `portail-ge`,
+audience `prestart`, valable une minute et une seule fois (champs `sub`, `name`, `role`, `ent` = identifiant de
+l’entreprise). Rôle `admin` : gestion du parc ; autre rôle : lecture et suivi des fiches. Session de 12 heures.
+
+Le logo de l’entreprise (PNG, JPEG, WebP ou GIF en data URI, 300 Ko au plus) s’affiche en grand dans l’appli et
+l’espace chef. L’icône de l’appli installée est fabriquée à partir de ce logo par le navigateur du chef (ou d’un
+téléphone) à la première ouverture, puis servie à une adresse propre à l’entreprise (`/m/<clé>/…`).
 
 ## Déployer sur Coolify
 
@@ -49,24 +83,40 @@ un dessin par point, et ✓ conforme / ✗ non conforme / SO sans objet.
 3. **Persistent Storage** : ajouter un volume monté sur **`/data`**. La base de données est `/data/prestart.db` ;
    sans ce volume, les fiches seraient perdues à chaque redéploiement.
 4. **Variables d’environnement** :
-   - `SUPERVISEUR_CODE` (obligatoire) : le code de l’espace superviseur ;
-   - `CODE_SITE` (conseillé) : un code demandé une seule fois sur chaque téléphone avant d’envoyer des fiches.
-     Sans lui, toute personne qui a le lien peut envoyer une fiche.
+   - `SERVICE_API_KEY` (obligatoire) : la même valeur que `SERVICE_API_KEY` du portail ;
+   - `SSO_SHARED_SECRET` (obligatoire) : la même valeur que `SSO_SHARED_SECRET` du portail ;
+   - `PORTAIL_URL` (facultatif) : adresse du portail, par défaut `https://geportail.duckdns.org` ;
+   - `SSO_ISSUER` (facultatif, `portail-ge`) et `JOURS_GRACE` (facultatif, `7`).
 5. **Domaine** : par exemple `prestart.votre-domaine.com`, avec HTTPS (Coolify s’en occupe).
    HTTPS est indispensable pour le fonctionnement hors connexion.
 6. Déployer, puis vérifier que `https://prestart.votre-domaine.com/api/sante` répond `{"ok":true}`.
 
-Donnez ensuite le lien aux opérateurs (et le code du site), et le lien `/superviseur` (avec son code) aux superviseurs.
+Côté portail : `PRESTART_BASE_URL` = l’adresse du Prestart, puis activer le module Prestart d’une entreprise
+dans sa fiche client (forfait et date de fin).
+
+### Sans le portail (dépannage, essais)
+
+Dans Coolify › l’application › **Terminal** :
+
+```bash
+node outils/entreprise.js waud "WAUD" --engins 30 --telephones 15 --sites 2 --fin 2027-12-31 --logo logo.png
+node outils/lien-chef.js waud "Sawadogo Paul" admin   # lien de connexion à l’espace chef, valable 10 minutes
+```
+
+`outils/entreprise.js` accepte aussi `--suspendre`, `--reactiver` et `--sans-fin`.
 
 ## Lancer sur un ordinateur
 
 Il faut Node.js 22.13 ou plus récent. Aucune installation de paquet (pas de `npm install`) :
 
 ```bash
-SUPERVISEUR_CODE=1234 CODE_SITE=5678 npm start
+SERVICE_API_KEY=cle-locale SSO_SHARED_SECRET=secret-local npm start
+node outils/entreprise.js essai "Entreprise d’essai" --engins 10 --telephones 5 --sites 1
+SSO_SHARED_SECRET=secret-local PRESTART_URL=http://localhost:3000 node outils/lien-chef.js essai "Chef" admin
 ```
 
-Puis ouvrir http://localhost:3000 et http://localhost:3000/superviseur.
+Ouvrir le lien affiché (espace chef : créer un site et des engins), puis http://localhost:3000 sur un téléphone
+ou un autre navigateur et taper le code du site.
 
 ## Sauvegarde
 
@@ -94,7 +144,7 @@ Tout est dans `shared/fiches.json` : rubriques, points, points critiques (`"crit
 Chaque point utilise un dessin de `public/icones.js` (clé `"icon"`). Après une modification :
 
 1. redéployer ;
-2. changer `VERSION` dans `public/sw.js` (par exemple `prestart-ge-v5`) pour que les téléphones prennent
+2. changer `VERSION` dans `public/sw.js` (par exemple `prestart-ge-v7`) pour que les téléphones prennent
    la nouvelle version tout de suite.
 
 Ne changez pas l’`id` d’un point déjà utilisé : les anciennes fiches y font référence.
@@ -103,16 +153,18 @@ Ne changez pas l’`id` d’un point déjà utilisé : les anciennes fiches y fo
 
 - Serveur Node.js sans dépendance (`node:http` et la base SQLite intégrée `node:sqlite`) : `server.js`.
 - Appli opérateur : `public/index.html`, `public/app.js`, `public/simple.js` (mode images et voix),
-  `public/sw.js` (cache hors connexion), stockage des fiches en attente dans le navigateur (IndexedDB).
-- Espace superviseur : `public/superviseur.html`, `public/sup.js`.
-- API :
-  - `POST /api/prestarts` : envoi d’une fiche (en-tête `X-Site` si `CODE_SITE` est défini). Renvoyer la même fiche
-    ne crée pas de doublon.
-  - `GET /api/superviseur/resume`, `GET /api/superviseur/fiches`, `GET /api/superviseur/fiches/:id`,
-    `POST /api/superviseur/fiches/:id/traiter`, `GET /api/superviseur/export.csv` : en-tête `X-Code`.
-- Le serveur recalcule lui-même le statut (Apte / Sous réserve / Inapte) et refuse une fiche incomplète.
-- Photos : réduites sur le téléphone (1024 px, JPEG), seulement pour les points ✗, au plus 12 par fiche ;
-  gardées dans la colonne `photos` de la base (ajoutée automatiquement aux bases existantes).
-- Sécurité : codes comparés en temps constant, 10 codes faux en 10 minutes bloquent l’adresse 10 minutes,
-  requêtes SQL préparées, en-têtes de sécurité (CSP, nosniff).
-- Le code superviseur est partagé : il n’y a pas de comptes individuels.
+  `public/marque.js` (logo du client, icône de l’appli), `public/sw.js` (cache hors connexion), fiches en attente
+  dans le navigateur (IndexedDB).
+- Espace chef : `public/superviseur.html`, `public/sup.js`.
+- Chaque donnée porte l’entreprise : un chef, un téléphone ou un appel ne voit que son entreprise.
+- Téléphones : `POST /api/appareil/activer` (code du site) donne un jeton secret, gardé sur le téléphone et envoyé
+  dans l’en-tête `X-Appareil` ; le serveur n’en garde que l’empreinte. `GET /api/appareil/config` : logo, site,
+  engins, abonnement. `POST /api/prestarts` : envoi d’une fiche ; renvoyer la même fiche ne crée pas de doublon.
+- Le serveur recalcule lui-même le statut (Apte / Sous réserve / Inapte), refuse une fiche incomplète ou pour
+  un engin que l’entreprise n’a pas enregistré.
+- Photos : réduites sur le téléphone (1024 px, JPEG), seulement pour les points ✗, au plus 12 par fiche.
+- Sécurité : clés comparées en temps constant, 10 codes d’activation faux en 10 minutes bloquent l’adresse
+  10 minutes, jetons du portail à usage unique, cookie de session `HttpOnly`, requêtes SQL préparées,
+  en-têtes de sécurité (CSP, nosniff).
+- Tests de bout en bout (Playwright) : activation, limites du forfait, séparation des entreprises, grâce et blocage,
+  hors connexion, photos, mode images et voix, installation.

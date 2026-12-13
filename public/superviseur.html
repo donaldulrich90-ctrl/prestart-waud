@@ -4,16 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#061b15">
-<title>Prestart · GOOD ENGINEERS — superviseur</title>
+<title>Prestart · GOOD ENGINEERS — espace chef</title>
 <link rel="icon" href="/icons/icon-192.png">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <header class="barre">
   <img src="/logo-ge.png" alt="GOOD ENGINEERS">
-  <div class="nom">Prestart · superviseur<small>GOOD ENGINEERS</small></div>
+  <div class="nom">Prestart · espace chef<small>GOOD ENGINEERS</small></div>
   <div class="etat">
-    <span id="maj" class="puce">…</span>
+    <span id="maj" class="puce" hidden>…</span>
+    <span id="qui" class="puce" hidden></span>
     <button id="deconnexion" class="btn petit" type="button" hidden>Se déconnecter</button>
   </div>
 </header>
@@ -24,6 +25,7 @@
     <button class="btn petit" type="button" id="fermer">Fermer</button></div>
   <div class="detail-corps" id="detail-corps"></div>
 </dialog>
+<script src="/marque.js"></script>
 <script src="/sup.js"></script>
 </body>
 </html>

@@ -34,7 +34,13 @@ h1, h2, h3 { line-height: 1.15; margin: 0; }
   padding: 8px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
   background: #fff; border-bottom: 1px solid var(--line);
 }
-.barre img { height: 34px; width: auto; }
+.barre > img { height: 34px; width: auto; }
+.barre > img.logo-client { height: 44px; max-width: 150px; object-fit: contain; }
+.barre .nom { min-width: 0; }
+.barre .nom .titre { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.barre .nom small img.mini-ge { height: 15px; width: auto; vertical-align: -3px; margin: 0 3px 0 2px; }
+.barre .nom .lieu { font-weight: 600; text-transform: none; color: var(--muted); }
+@media (max-width: 480px) { .barre > img.logo-client { height: 40px; max-width: 108px; } }
 .barre .nom { font-weight: 800; letter-spacing: .02em; text-transform: uppercase; font-size: 15px; }
 .barre .nom small { display: block; font-weight: 700; text-transform: none; letter-spacing: .02em; color: #9a6a08; font-size: 12px; }
 .barre .etat { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
@@ -373,3 +379,32 @@ dialog.detail::backdrop { background: rgba(15, 20, 26, .55); }
 }
 .installer strong { display: block; font-size: 16px; }
 .installer span { color: var(--muted); font-size: 14px; }
+
+/* ---------- abonnement, activation, liste d'engins ---------- */
+.bandeau-abonnement { border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; font-size: 15px; line-height: 1.4; }
+.bandeau-abonnement.grace { background: #fff4de; border: 2px solid #b26a00; color: #5c3700; }
+.bandeau-abonnement.bloque { background: #fdecea; border: 2px solid var(--nc); color: #7a1410; }
+.code-activation { font-size: 34px; letter-spacing: .3em; text-align: center; font-weight: 800; }
+.champ select { width: 100%; min-height: 46px; padding: 8px 10px; border: 1.5px solid var(--frame); border-radius: 10px; background: #fff; font: inherit; font-size: 16px; }
+.s-engins { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 12px; }
+.s-engins button {
+  min-height: 150px; border-radius: 18px; border: 3px solid var(--line); background: #fff;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 10px 6px;
+}
+.s-engins button[aria-pressed="true"] { border-color: var(--acc); background: var(--tint); outline: 4px solid var(--acc); }
+.s-engins .s-image.machine svg { width: 110px; height: 70px; color: var(--acc); }
+.s-numero { font-size: 26px; font-weight: 900; letter-spacing: .03em; }
+.s-modele { font-size: 15px; font-weight: 700; color: var(--muted); }
+
+/* ---------- espace chef : onglets et parc ---------- */
+.onglets { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 14px; border-bottom: 2px solid var(--line); }
+.onglet { border: 0; background: none; padding: 10px 14px; font: inherit; font-weight: 700; color: var(--muted); border-bottom: 3px solid transparent; margin-bottom: -2px; cursor: pointer; }
+.onglet[aria-current="true"] { color: var(--ink); border-bottom-color: #c9861b; }
+.compteur { font-size: 15px; margin: 0 0 8px; }
+.compteur strong { font-size: 18px; }
+.compteur.plein strong { color: var(--nc); }
+tr.inactif td, .site.inactif { opacity: .55; }
+.sites { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; margin-top: 10px; }
+.site { border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; background: #fff; display: flex; flex-direction: column; gap: 8px; }
+.code-site { font-size: 30px; font-weight: 900; letter-spacing: .12em; font-variant-numeric: tabular-nums; color: var(--ink); }
+.site .actions { display: flex; gap: 6px; flex-wrap: wrap; }

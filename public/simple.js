@@ -44,8 +44,8 @@
     'qui-connu': 'Si c’est bien toi, appuie sur le bouton vert.',
     'qui-inconnu': 'Demande à ton chef d’écrire ton nom. Il faut le faire une seule fois.',
     'nom-dabord': 'Il faut d’abord écrire le nom.',
-    numero: 'Tape le numéro de ton engin, puis appuie sur le bouton vert.',
-    'numero-dabord': 'Tape d’abord le numéro.',
+    numero: 'Touche ton engin.',
+    'engins-vides': 'Il n’y a pas encore d’engin. Demande à ton chef de les enregistrer.',
     'choix-type_engin': 'Montre ton engin.',
     'choix-methode': 'Choisis la méthode de forage.',
     compteur: 'Regarde le compteur et tape le chiffre. Si tu ne peux pas, appuie sur passer.',
@@ -161,7 +161,13 @@
 
   function afficher(ctx) {
     if (!ctx.liste[ctx.etat.pas]) ctx.etat.pas = 0;
-    const e = ctx.liste[ctx.etat.pas];
+    let e = ctx.liste[ctx.etat.pas];
+    while (e.type === 'choix' && ctx.etat.auto && ctx.etat.auto[e.champ.key] && ctx.etat.champs[e.champ.key]) {
+      const pas = ctx.etat.pas + (ctx.sens || 1);
+      if (!ctx.liste[pas]) break;
+      ctx.etat.pas = pas;
+      e = ctx.liste[pas];
+    }
     if (e.type === 'qui') return ecranQui(ctx);
     if (e.type === 'engin') return ecranEngin(ctx);
     if (e.type === 'choix') return ecranChoix(ctx, e);
@@ -169,8 +175,8 @@
     if (e.type === 'point') return ecranPoint(ctx, e);
     return ecranFin(ctx);
   }
-  function suivant(ctx) { ctx.etat.pas = Math.min(ctx.etat.pas + 1, ctx.liste.length - 1); ctx.sauver(); afficher(ctx); }
-  function precedent(ctx) { if (ctx.etat.pas === 0) { quitter(ctx); return; } ctx.etat.pas -= 1; ctx.sauver(); afficher(ctx); }
+  function suivant(ctx) { ctx.sens = 1; ctx.etat.pas = Math.min(ctx.etat.pas + 1, ctx.liste.length - 1); ctx.sauver(); afficher(ctx); }
+  function precedent(ctx) { if (ctx.etat.pas === 0) { quitter(ctx); return; } ctx.sens = -1; ctx.etat.pas -= 1; ctx.sauver(); afficher(ctx); }
   function quitter(ctx) { voix.stop(); ctx.sauver(); P().accueil(); }
 
   // parole : [texte lu par le téléphone, clé de l'enregistrement]
@@ -237,34 +243,46 @@
       zoneSaisie, bouton, autre));
   }
 
-  // ---------------------------------------------------------------- numéro de l'engin
+  // ---------------------------------------------------------------- engin : liste enregistrée par le chef
   function ecranEngin(ctx) {
     const { f, etat } = ctx;
     const c = f.fields.find((x) => x.role === 'equipement');
-    const recents = P().stock.lire(`engins-${f.id}`, []).filter((x) => typeof x === 'string' && x).slice(0, 6);
-    const prefixes = [...new Set(recents.map((r) => (r.match(/^[A-Za-z]+[- ]?/) || [''])[0]).filter(Boolean))].slice(0, 3);
-    const k = clavier(etat.champs[c.key], { raccourcis: [...recents.map((r) => [r, r, 'plein']), ...prefixes.map((p) => [`${p}…`, p, 'prefixe'])] });
-    const lettres = h('input', { class: 's-saisie', type: 'text', maxlength: '20', autocomplete: 'off', 'aria-label': c.label, hidden: true });
-    lettres.addEventListener('input', () => k.mettre(lettres.value.toUpperCase()));
-    k.siChange = (v) => { if (document.activeElement !== lettres) lettres.value = v; };
-    const ok = grandBouton('vert', 'bon', 'OK', () => {
-      const v = k.v.trim().toUpperCase();
-      if (!v) { voix.dire(PHRASES['numero-dabord'], 'numero-dabord'); return; }
-      etat.champs[c.key] = v;
-      suivant(ctx);
+    const liste = P().enginsDe(f.id);
+    if (!liste.length) {
+      ecran(ctx, [PHRASES['engins-vides'], 'engins-vides'], h('div', { class: 's-colonne' },
+        h('div', { class: 's-carte' }, h('span', { class: 's-image machine', svg: machine(f.machine) }),
+          h('div', { class: 's-titre', text: 'Aucun engin' }),
+          h('div', { class: 's-sous', text: 'Le chef doit enregistrer ses engins dans l’espace chef.' })),
+        grandBouton('noir', 'fermer', 'QUITTER', () => quitter(ctx))));
+      return;
+    }
+    const choisir = une((g) => {
+      etat.champs[c.key] = g.numero;
+      etat.auto = {};
+      for (const x of f.fields) {
+        if (x.type === 'choice' && x.key !== 'shift' && g.modele && x.options.includes(g.modele)) {
+          etat.champs[x.key] = g.modele;
+          etat.auto[x.key] = true;
+        }
+      }
+      setTimeout(() => suivant(ctx), 200);
     });
-    ecran(ctx, [PHRASES.numero, 'numero'], h('div', { class: 's-colonne' },
-      h('div', { class: 's-carte ligne' }, h('span', { class: 's-image machine', svg: machine(f.machine) }), k.affichage),
-      k.rangee, k.touches,
-      h('button', { class: 'btn petit', type: 'button', onclick: () => { lettres.hidden = !lettres.hidden; if (!lettres.hidden) { lettres.value = k.v; lettres.focus(); } } }, 'Écrire avec des lettres'),
-      lettres, ok));
+    const grille = h('div', { class: 's-engins' }, liste.map((g) => {
+      const b = h('button', { type: 'button', 'aria-pressed': String(etat.champs[c.key] === g.numero),
+        onclick: () => { b.setAttribute('aria-pressed', 'true'); choisir(g); } },
+      h('span', { class: 's-image machine', svg: machine(f.machine) }),
+      h('span', { class: 's-numero', text: g.numero }),
+      g.modele ? h('span', { class: 's-modele', text: g.modele }) : null);
+      return b;
+    }));
+    ecran(ctx, [PHRASES.numero, 'numero'], grille);
   }
 
   // ---------------------------------------------------------------- choix en images (type d'engin, méthode)
   function ecranChoix(ctx, etape) {
     const { etat } = ctx;
     const c = etape.champ;
-    const choisir = une((o) => { etat.champs[c.key] = o; setTimeout(() => suivant(ctx), 250); });
+    const choisir = une((o) => { etat.champs[c.key] = o; if (etat.auto) delete etat.auto[c.key]; setTimeout(() => suivant(ctx), 250); });
     const grille = h('div', { class: 's-images' }, c.options.map((o) => {
       const [genre, cle] = IMAGES_CHOIX[o] || [];
       const svg = genre === 'm' ? machine(cle) : genre === 'i' ? dessin(cle) : icone('question');
