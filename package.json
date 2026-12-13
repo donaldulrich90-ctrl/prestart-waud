@@ -1,0 +1,13 @@
+{
+  "name": "prestart-waud",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Fiches d'inspection pré-démarrage (LV, engins lourds, foreuses) sur téléphone, hors connexion, avec suivi superviseur.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}

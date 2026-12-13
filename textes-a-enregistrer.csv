@@ -1,0 +1,136 @@
+﻿Fichier;Écran;Phrase en français à dire dans la langue
+accueil.mp3;Commun;Choisis ton engin.
+qui-connu.mp3;Commun;Si c’est bien toi, appuie sur le bouton vert.
+qui-inconnu.mp3;Commun;Demande à ton chef d’écrire ton nom. Il faut le faire une seule fois.
+nom-dabord.mp3;Commun;Il faut d’abord écrire le nom.
+numero.mp3;Commun;Tape le numéro de ton engin, puis appuie sur le bouton vert.
+numero-dabord.mp3;Commun;Tape d’abord le numéro.
+choix-type_engin.mp3;Commun;Montre ton engin.
+choix-methode.mp3;Commun;Choisis la méthode de forage.
+compteur.mp3;Commun;Regarde le compteur et tape le chiffre. Si tu ne peux pas, appuie sur passer.
+compteur-faux.mp3;Commun;Ce chiffre n’est pas bon. Efface et recommence.
+probleme.mp3;Commun;Pas bon. Prends une photo du problème, puis appuie sur suivant.
+photo-ok.mp3;Commun;Photo prise. Appuie sur suivant.
+photo-erreur.mp3;Commun;La photo n’a pas marché. Réessaie.
+fin-APTE.mp3;Commun;C’est bon. Tu peux démarrer. Signe avec ton doigt dans le cadre, puis appuie sur envoyer.
+fin-RESERVE.mp3;Commun;Il y a un problème. Appelle ton chef avant de démarrer. Signe avec ton doigt dans le cadre, puis appuie sur envoyer.
+fin-INAPTE.mp3;Commun;Danger ! Ne démarre pas. Appelle la maintenance. Signe avec ton doigt dans le cadre, puis appuie sur envoyer.
+signer-dabord.mp3;Commun;Signe d’abord avec ton doigt dans le cadre.
+envoye-APTE.mp3;Commun;Merci. La fiche est envoyée. Tu peux démarrer.
+envoye-RESERVE.mp3;Commun;Merci. La fiche est envoyée. Appelle ton chef avant de démarrer.
+envoye-INAPTE.mp3;Commun;Merci. La fiche est envoyée. Ne démarre pas. Appelle la maintenance.
+garde-APTE.mp3;Commun;Merci. La fiche partira quand le réseau revient. Tu peux démarrer.
+garde-RESERVE.mp3;Commun;Merci. La fiche partira quand le réseau revient. Appelle ton chef avant de démarrer.
+garde-INAPTE.mp3;Commun;Merci. La fiche partira quand le réseau revient. Ne démarre pas. Appelle la maintenance.
+lv.1.1.mp3;Véhicule léger (LV) · 1. Moteur / mécanique;Eau de refroidissement. C’est bon ?
+lv.1.2.mp3;Véhicule léger (LV) · 1. Moteur / mécanique;Huile moteur. C’est bon ?
+lv.1.3.mp3;Véhicule léger (LV) · 1. Moteur / mécanique;Niveau gasoil. C’est bon ?
+lv.1.4.mp3;Véhicule léger (LV) · 1. Moteur / mécanique;Huile de direction. C’est bon ?
+lv.1.5.mp3;Véhicule léger (LV) · 1. Moteur / mécanique;Attention, point important. Huile de frein. C’est bon ?
+lv.1.6.mp3;Véhicule léger (LV) · 1. Moteur / mécanique;Niveau carburant. Montre le niveau.
+lv.1.7.mp3;Véhicule léger (LV) · 1. Moteur / mécanique;Attention, point important. Pneus. C’est bon ?
+lv.1.8.mp3;Véhicule léger (LV) · 1. Moteur / mécanique;Attention, point important. Frein de stationnement. C’est bon ?
+lv.1.9.mp3;Véhicule léger (LV) · 1. Moteur / mécanique;Roue de secours. C’est bon ?
+lv.1.10.mp3;Véhicule léger (LV) · 1. Moteur / mécanique;Bande réfléchissante. C’est bon ?
+lv.1.11.mp3;Véhicule léger (LV) · 1. Moteur / mécanique;Fuites sous le véhicule. C’est bon ?
+lv.1.12.mp3;Véhicule léger (LV) · 1. Moteur / mécanique;Batterie et câbles. C’est bon ?
+lv.2.1.mp3;Véhicule léger (LV) · 2. Électricité;Attention, point important. Alarme de recul. C’est bon ?
+lv.2.2.mp3;Véhicule léger (LV) · 2. Électricité;Klaxon. C’est bon ?
+lv.2.3.mp3;Véhicule léger (LV) · 2. Électricité;Attention, point important. Phares. C’est bon ?
+lv.2.4.mp3;Véhicule léger (LV) · 2. Électricité;Feux arrière. C’est bon ?
+lv.2.5.mp3;Véhicule léger (LV) · 2. Électricité;Attention, point important. Feux stop. C’est bon ?
+lv.2.6.mp3;Véhicule léger (LV) · 2. Électricité;Clignotants / détresse. C’est bon ?
+lv.2.7.mp3;Véhicule léger (LV) · 2. Électricité;Gyrophare. C’est bon ?
+lv.2.8.mp3;Véhicule léger (LV) · 2. Électricité;Balais d’essuie-glace. C’est bon ?
+lv.2.9.mp3;Véhicule léger (LV) · 2. Électricité;Rétroviseurs. C’est bon ?
+lv.2.10.mp3;Véhicule léger (LV) · 2. Électricité;Attention, point important. Ceinture de sécurité. C’est bon ?
+lv.2.11.mp3;Véhicule léger (LV) · 2. Électricité;Vitres. C’est bon ?
+lv.2.12.mp3;Véhicule léger (LV) · 2. Électricité;Radio VHF. C’est bon ?
+lv.3.1.mp3;Véhicule léger (LV) · 3. Documents;Carte grise. C’est bon ?
+lv.3.2.mp3;Véhicule léger (LV) · 3. Documents;Assurance valide. C’est bon ?
+lv.3.3.mp3;Véhicule léger (LV) · 3. Documents;Visite technique à jour. C’est bon ?
+lv.3.4.mp3;Véhicule léger (LV) · 3. Documents;Permis de conduire. C’est bon ?
+lv.4.1.mp3;Véhicule léger (LV) · 4. Urgences;Premiers secours. C’est bon ?
+lv.4.2.mp3;Véhicule léger (LV) · 4. Urgences;Attention, point important. Extincteur. C’est bon ?
+lv.4.3.mp3;Véhicule léger (LV) · 4. Urgences;Triangle de signalisation. C’est bon ?
+lv.4.4.mp3;Véhicule léger (LV) · 4. Urgences;Trousse à outils. C’est bon ?
+lv.4.5.mp3;Véhicule léger (LV) · 4. Urgences;Cric. C’est bon ?
+lv.4.6.mp3;Véhicule léger (LV) · 4. Urgences;Kit anti-pollution. C’est bon ?
+engin.1.1.mp3;Engin lourd · 1. Tour de l’engin et niveaux;Benne. C’est bon ?
+engin.1.2.mp3;Engin lourd · 1. Tour de l’engin et niveaux;Attention, point important. Pneus / chenilles. C’est bon ?
+engin.1.3.mp3;Engin lourd · 1. Tour de l’engin et niveaux;Fuite d’huile. C’est bon ?
+engin.1.4.mp3;Engin lourd · 1. Tour de l’engin et niveaux;Vitres. C’est bon ?
+engin.1.5.mp3;Engin lourd · 1. Tour de l’engin et niveaux;Caméras. C’est bon ?
+engin.1.6.mp3;Engin lourd · 1. Tour de l’engin et niveaux;Niveau carburant. C’est bon ?
+engin.1.7.mp3;Engin lourd · 1. Tour de l’engin et niveaux;Huile moteur. C’est bon ?
+engin.1.8.mp3;Engin lourd · 1. Tour de l’engin et niveaux;Attention, point important. Huile hydraulique. C’est bon ?
+engin.1.9.mp3;Engin lourd · 1. Tour de l’engin et niveaux;Liquide de refroidissement. C’est bon ?
+engin.1.10.mp3;Engin lourd · 1. Tour de l’engin et niveaux;Attention, point important. Flexibles hydrauliques. C’est bon ?
+engin.1.11.mp3;Engin lourd · 1. Tour de l’engin et niveaux;Attention, point important. Marches et mains courantes. C’est bon ?
+engin.1.12.mp3;Engin lourd · 1. Tour de l’engin et niveaux;Graissage. C’est bon ?
+engin.2.1.mp3;Engin lourd · 2. Cabine et commandes;Siège. C’est bon ?
+engin.2.2.mp3;Engin lourd · 2. Cabine et commandes;Attention, point important. Ceinture de sécurité. C’est bon ?
+engin.2.3.mp3;Engin lourd · 2. Cabine et commandes;Attention, point important. Direction. C’est bon ?
+engin.2.4.mp3;Engin lourd · 2. Cabine et commandes;Attention, point important. Freins. C’est bon ?
+engin.2.5.mp3;Engin lourd · 2. Cabine et commandes;Essuie-glace. C’est bon ?
+engin.2.6.mp3;Engin lourd · 2. Cabine et commandes;Climatisation. C’est bon ?
+engin.3.1.mp3;Engin lourd · 3. Signalisation et communication;Gyrophares. C’est bon ?
+engin.3.2.mp3;Engin lourd · 3. Signalisation et communication;Clignotants. C’est bon ?
+engin.3.3.mp3;Engin lourd · 3. Signalisation et communication;Klaxons. C’est bon ?
+engin.3.4.mp3;Engin lourd · 3. Signalisation et communication;Phares. C’est bon ?
+engin.3.5.mp3;Engin lourd · 3. Signalisation et communication;Attention, point important. Alarme de recul. C’est bon ?
+engin.3.6.mp3;Engin lourd · 3. Signalisation et communication;Radio. C’est bon ?
+engin.4.1.mp3;Engin lourd · 4. Urgences;Attention, point important. Extincteurs. C’est bon ?
+engin.4.2.mp3;Engin lourd · 4. Urgences;Kit de soin. C’est bon ?
+engin.4.3.mp3;Engin lourd · 4. Urgences;Attention, point important. Arrêt d’urgence. C’est bon ?
+engin.4.4.mp3;Engin lourd · 4. Urgences;Extinction automatique. C’est bon ?
+engin.4.5.mp3;Engin lourd · 4. Urgences;Kit anti-pollution. C’est bon ?
+engin.4.6.mp3;Engin lourd · 4. Urgences;Cales de roue. C’est bon ?
+engin.5.1.mp3;Engin lourd · 5. Selon le type d’engin;Godet et dents. Pelle, chargeuse. C’est bon ?
+engin.5.2.mp3;Engin lourd · 5. Selon le type d’engin;Attention, point important. Rotation tourelle. Pelle. C’est bon ?
+engin.5.3.mp3;Engin lourd · 5. Selon le type d’engin;Attention, point important. Barre d’articulation. Chargeuse. C’est bon ?
+engin.5.4.mp3;Engin lourd · 5. Selon le type d’engin;Attention, point important. Ralentisseur. Tombereau. C’est bon ?
+engin.5.5.mp3;Engin lourd · 5. Selon le type d’engin;Lame et ripper. Bull, niveleuse. C’est bon ?
+engin.5.6.mp3;Engin lourd · 5. Selon le type d’engin;Chenilles et galets. Bull, pelle. C’est bon ?
+foreuse.1.1.mp3;Foreuse · 1. Niveaux et fluides;Huile moteur. C’est bon ?
+foreuse.1.2.mp3;Foreuse · 1. Niveaux et fluides;Attention, point important. Huile hydraulique. C’est bon ?
+foreuse.1.3.mp3;Foreuse · 1. Niveaux et fluides;Liquide de refroidissement. C’est bon ?
+foreuse.1.4.mp3;Foreuse · 1. Niveaux et fluides;Niveau carburant. C’est bon ?
+foreuse.1.5.mp3;Foreuse · 1. Niveaux et fluides;Absence de fuites. C’est bon ?
+foreuse.1.6.mp3;Foreuse · 1. Niveaux et fluides;Huile compresseur. C’est bon ?
+foreuse.2.1.mp3;Foreuse · 2. Sécurité et signalisation;Attention, point important. Arrêts d’urgence. C’est bon ?
+foreuse.2.2.mp3;Foreuse · 2. Sécurité et signalisation;Attention, point important. Klaxon et alarme de recul. C’est bon ?
+foreuse.2.3.mp3;Foreuse · 2. Sécurité et signalisation;Gyrophare et feux de travail. C’est bon ?
+foreuse.2.4.mp3;Foreuse · 2. Sécurité et signalisation;Attention, point important. Extincteur. C’est bon ?
+foreuse.2.5.mp3;Foreuse · 2. Sécurité et signalisation;Vitres, rétros, caméras. C’est bon ?
+foreuse.2.6.mp3;Foreuse · 2. Sécurité et signalisation;Attention, point important. Cage de rotation. C’est bon ?
+foreuse.3.1.mp3;Foreuse · 3. Structure et mât de forage;Fissures mât et châssis. C’est bon ?
+foreuse.3.2.mp3;Foreuse · 3. Structure et mât de forage;Tête de rotation. C’est bon ?
+foreuse.3.3.mp3;Foreuse · 3. Structure et mât de forage;Glissières, patins. C’est bon ?
+foreuse.3.4.mp3;Foreuse · 3. Structure et mât de forage;Attention, point important. Flexibles hydrauliques. C’est bon ?
+foreuse.3.5.mp3;Foreuse · 3. Structure et mât de forage;Attention, point important. Vérins de calage et mât. C’est bon ?
+foreuse.3.6.mp3;Foreuse · 3. Structure et mât de forage;Attention, point important. Attaches anti-fouet. C’est bon ?
+foreuse.4.1.mp3;Foreuse · 4. Éléments de levage et traction;Attention, point important. Câbles métalliques. C’est bon ?
+foreuse.4.2.mp3;Foreuse · 4. Éléments de levage et traction;Poulies et serre-câbles. C’est bon ?
+foreuse.4.3.mp3;Foreuse · 4. Éléments de levage et traction;Attention, point important. Crochets et linguets. C’est bon ?
+foreuse.4.4.mp3;Foreuse · 4. Éléments de levage et traction;Chaînes de traction. C’est bon ?
+foreuse.4.5.mp3;Foreuse · 4. Éléments de levage et traction;Attention, point important. Mâchoires et dévisseur. C’est bon ?
+foreuse.4.6.mp3;Foreuse · 4. Éléments de levage et traction;Élingues et manilles. C’est bon ?
+foreuse.5.1.mp3;Foreuse · 5. Train de roulement / porteur;Chenilles. C’est bon ?
+foreuse.5.2.mp3;Foreuse · 5. Train de roulement / porteur;Attention, point important. Frein de parc et d’urgence. C’est bon ?
+foreuse.5.3.mp3;Foreuse · 5. Train de roulement / porteur;Débris dans le train. C’est bon ?
+foreuse.5.4.mp3;Foreuse · 5. Train de roulement / porteur;Marches et garde-corps. C’est bon ?
+foreuse.5.5.mp3;Foreuse · 5. Train de roulement / porteur;Attention, point important. Ceinture de sécurité. C’est bon ?
+foreuse.5.6.mp3;Foreuse · 5. Train de roulement / porteur;Batterie et câbles. C’est bon ?
+foreuse.6.1.mp3;Foreuse · 6. Aire de forage et outils;Plateforme balisée. C’est bon ?
+foreuse.6.2.mp3;Foreuse · 6. Aire de forage et outils;Aucune ligne électrique. C’est bon ?
+foreuse.6.3.mp3;Foreuse · 6. Aire de forage et outils;Tiges et filetages. C’est bon ?
+foreuse.6.4.mp3;Foreuse · 6. Aire de forage et outils;Taillant / marteau. C’est bon ?
+foreuse.6.5.mp3;Foreuse · 6. Aire de forage et outils;Lubrificateur. C’est bon ?
+foreuse.6.6.mp3;Foreuse · 6. Aire de forage et outils;Abattage poussières. C’est bon ?
+foreuse.7.1.mp3;Foreuse · 7. Selon la méthode;Cyclone. Forage RC. C’est bon ?
+foreuse.7.2.mp3;Foreuse · 7. Selon la méthode;Séparateur (splitter). Forage RC. C’est bon ?
+foreuse.7.3.mp3;Foreuse · 7. Selon la méthode;Attention, point important. Pompe à boue. Carottage DD. C’est bon ?
+foreuse.7.4.mp3;Foreuse · 7. Selon la méthode;Tube carottier. Carottage DD. C’est bon ?
+foreuse.7.5.mp3;Foreuse · 7. Selon la méthode;Carrousel de tiges. Production. C’est bon ?
+foreuse.7.6.mp3;Foreuse · 7. Selon la méthode;Plan de foration. Production. C’est bon ?

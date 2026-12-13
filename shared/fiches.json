@@ -1,0 +1,1026 @@
+{
+ "lv": {
+  "id": "lv",
+  "title": "Véhicule léger (LV)",
+  "machine": "pickup",
+  "accent": "#1F4E8C",
+  "tint": "#E8EEF7",
+  "site": "Bomboré",
+  "fields": [
+   {
+    "key": "numero",
+    "label": "Numéro LV",
+    "type": "text",
+    "required": true,
+    "role": "equipement"
+   },
+   {
+    "key": "immat",
+    "label": "Immatriculation",
+    "type": "text"
+   },
+   {
+    "key": "compteur",
+    "label": "Compteur actuel (km)",
+    "type": "number"
+   },
+   {
+    "key": "prochaine_pm",
+    "label": "Compteur prochaine PM (km)",
+    "type": "number"
+   },
+   {
+    "key": "date",
+    "label": "Date",
+    "type": "date",
+    "required": true,
+    "auto": "date"
+   },
+   {
+    "key": "shift",
+    "label": "Shift (poste)",
+    "type": "choice",
+    "options": [
+     "Jour",
+     "Nuit"
+    ],
+    "required": true
+   },
+   {
+    "key": "heure",
+    "label": "Heure de départ",
+    "type": "time",
+    "auto": "time"
+   },
+   {
+    "key": "inspecteur",
+    "label": "Inspecté par (conducteur)",
+    "type": "text",
+    "required": true,
+    "role": "operateur"
+   }
+  ],
+  "sections": [
+   {
+    "num": 1,
+    "title": "Moteur / mécanique",
+    "sub": "moteur arrêté, sur sol plat",
+    "items": [
+     {
+      "id": "lv.1.1",
+      "icon": "refroidissement",
+      "title": "Eau de refroidissement",
+      "crit": false
+     },
+     {
+      "id": "lv.1.2",
+      "icon": "huile",
+      "title": "Huile moteur",
+      "crit": false
+     },
+     {
+      "id": "lv.1.3",
+      "icon": "gasoil",
+      "title": "Niveau gasoil",
+      "crit": false
+     },
+     {
+      "id": "lv.1.4",
+      "icon": "huile_direction",
+      "title": "Huile de direction",
+      "crit": false
+     },
+     {
+      "id": "lv.1.5",
+      "icon": "liquide_frein",
+      "title": "Huile de frein",
+      "crit": true
+     },
+     {
+      "id": "lv.1.6",
+      "icon": "jauge_carburant",
+      "title": "Niveau carburant",
+      "crit": false,
+      "options": [
+       "¼",
+       "½",
+       "Plein"
+      ]
+     },
+     {
+      "id": "lv.1.7",
+      "icon": "pneu",
+      "title": "Pneus",
+      "crit": true
+     },
+     {
+      "id": "lv.1.8",
+      "icon": "frein",
+      "title": "Frein de stationnement",
+      "crit": true
+     },
+     {
+      "id": "lv.1.9",
+      "icon": "roue_secours",
+      "title": "Roue de secours",
+      "crit": false
+     },
+     {
+      "id": "lv.1.10",
+      "icon": "bande",
+      "title": "Bande réfléchissante",
+      "crit": false
+     },
+     {
+      "id": "lv.1.11",
+      "icon": "fuite",
+      "title": "Fuites sous le véhicule",
+      "crit": false
+     },
+     {
+      "id": "lv.1.12",
+      "icon": "batterie",
+      "title": "Batterie et câbles",
+      "crit": false
+     }
+    ]
+   },
+   {
+    "num": 2,
+    "title": "Électricité",
+    "sub": "moteur tournant",
+    "items": [
+     {
+      "id": "lv.2.1",
+      "icon": "alarme_recul",
+      "title": "Alarme de recul",
+      "crit": true
+     },
+     {
+      "id": "lv.2.2",
+      "icon": "klaxon",
+      "title": "Klaxon",
+      "crit": false
+     },
+     {
+      "id": "lv.2.3",
+      "icon": "phares",
+      "title": "Phares",
+      "crit": true
+     },
+     {
+      "id": "lv.2.4",
+      "icon": "feux_arriere",
+      "title": "Feux arrière",
+      "crit": false
+     },
+     {
+      "id": "lv.2.5",
+      "icon": "feux_stop",
+      "title": "Feux stop",
+      "crit": true
+     },
+     {
+      "id": "lv.2.6",
+      "icon": "clignotants",
+      "title": "Clignotants / détresse",
+      "crit": false
+     },
+     {
+      "id": "lv.2.7",
+      "icon": "gyrophare",
+      "title": "Gyrophare",
+      "crit": false
+     },
+     {
+      "id": "lv.2.8",
+      "icon": "essuie_glace",
+      "title": "Balais d’essuie-glace",
+      "crit": false
+     },
+     {
+      "id": "lv.2.9",
+      "icon": "retroviseur",
+      "title": "Rétroviseurs",
+      "crit": false
+     },
+     {
+      "id": "lv.2.10",
+      "icon": "ceinture",
+      "title": "Ceinture de sécurité",
+      "crit": true
+     },
+     {
+      "id": "lv.2.11",
+      "icon": "pare_brise",
+      "title": "Vitres",
+      "crit": false
+     },
+     {
+      "id": "lv.2.12",
+      "icon": "radio",
+      "title": "Radio VHF",
+      "crit": false
+     }
+    ]
+   },
+   {
+    "num": 3,
+    "title": "Documents",
+    "sub": "à bord du véhicule",
+    "items": [
+     {
+      "id": "lv.3.1",
+      "icon": "carte_grise",
+      "title": "Carte grise",
+      "crit": false
+     },
+     {
+      "id": "lv.3.2",
+      "icon": "assurance",
+      "title": "Assurance valide",
+      "crit": false
+     },
+     {
+      "id": "lv.3.3",
+      "icon": "visite_technique",
+      "title": "Visite technique à jour",
+      "crit": false
+     },
+     {
+      "id": "lv.3.4",
+      "icon": "permis",
+      "title": "Permis de conduire",
+      "crit": false
+     }
+    ]
+   },
+   {
+    "num": 4,
+    "title": "Urgences",
+    "sub": "équipements obligatoires",
+    "items": [
+     {
+      "id": "lv.4.1",
+      "icon": "trousse",
+      "title": "Premiers secours",
+      "crit": false
+     },
+     {
+      "id": "lv.4.2",
+      "icon": "extincteur",
+      "title": "Extincteur",
+      "crit": true
+     },
+     {
+      "id": "lv.4.3",
+      "icon": "triangle",
+      "title": "Triangle de signalisation",
+      "crit": false
+     },
+     {
+      "id": "lv.4.4",
+      "icon": "outils",
+      "title": "Trousse à outils",
+      "crit": false
+     },
+     {
+      "id": "lv.4.5",
+      "icon": "cric",
+      "title": "Cric",
+      "crit": false
+     },
+     {
+      "id": "lv.4.6",
+      "icon": "kit_antipollution",
+      "title": "Kit anti-pollution",
+      "crit": false
+     }
+    ]
+   }
+  ],
+  "roles": [
+   "Conducteur (nom ; signature)",
+   "HSE / superviseur"
+  ]
+ },
+ "engin": {
+  "id": "engin",
+  "title": "Engin lourd",
+  "machine": "tombereau",
+  "accent": "#B35400",
+  "tint": "#F8ECE2",
+  "site": "Bomboré",
+  "fields": [
+   {
+    "key": "equipement",
+    "label": "Équipement (n° de parc)",
+    "type": "text",
+    "required": true,
+    "role": "equipement"
+   },
+   {
+    "key": "type_engin",
+    "label": "Type d’engin",
+    "type": "choice",
+    "options": [
+     "Pelle",
+     "Chargeuse",
+     "Tombereau",
+     "Bulldozer",
+     "Niveleuse",
+     "Autre"
+    ],
+    "required": true
+   },
+   {
+    "key": "compteur_debut",
+    "label": "Compteur début (h)",
+    "type": "number"
+   },
+   {
+    "key": "compteur_fin",
+    "label": "Compteur fin (h)",
+    "type": "number"
+   },
+   {
+    "key": "date",
+    "label": "Date",
+    "type": "date",
+    "required": true,
+    "auto": "date"
+   },
+   {
+    "key": "shift",
+    "label": "Shift (poste)",
+    "type": "choice",
+    "options": [
+     "Jour",
+     "Nuit"
+    ],
+    "required": true
+   },
+   {
+    "key": "heure_debut",
+    "label": "Heure de début",
+    "type": "time",
+    "auto": "time"
+   },
+   {
+    "key": "heure_fin",
+    "label": "Heure de fin",
+    "type": "time"
+   },
+   {
+    "key": "operateur",
+    "label": "Nom de l’opérateur",
+    "type": "text",
+    "required": true,
+    "role": "operateur"
+   }
+  ],
+  "sections": [
+   {
+    "num": 1,
+    "title": "Tour de l’engin et niveaux",
+    "sub": "moteur arrêté, engin calé",
+    "items": [
+     {
+      "id": "engin.1.1",
+      "icon": "benne",
+      "title": "Benne",
+      "crit": false
+     },
+     {
+      "id": "engin.1.2",
+      "icon": "pneu",
+      "title": "Pneus / chenilles",
+      "crit": true
+     },
+     {
+      "id": "engin.1.3",
+      "icon": "fuite",
+      "title": "Fuite d’huile",
+      "crit": false
+     },
+     {
+      "id": "engin.1.4",
+      "icon": "pare_brise",
+      "title": "Vitres",
+      "crit": false
+     },
+     {
+      "id": "engin.1.5",
+      "icon": "camera",
+      "title": "Caméras",
+      "crit": false
+     },
+     {
+      "id": "engin.1.6",
+      "icon": "jauge_carburant",
+      "title": "Niveau carburant",
+      "crit": false
+     },
+     {
+      "id": "engin.1.7",
+      "icon": "huile",
+      "title": "Huile moteur",
+      "crit": false
+     },
+     {
+      "id": "engin.1.8",
+      "icon": "huile_hydraulique",
+      "title": "Huile hydraulique",
+      "crit": true
+     },
+     {
+      "id": "engin.1.9",
+      "icon": "refroidissement",
+      "title": "Liquide de refroidissement",
+      "crit": false
+     },
+     {
+      "id": "engin.1.10",
+      "icon": "flexible_hydraulique",
+      "title": "Flexibles hydrauliques",
+      "crit": true
+     },
+     {
+      "id": "engin.1.11",
+      "icon": "marches",
+      "title": "Marches et mains courantes",
+      "crit": true
+     },
+     {
+      "id": "engin.1.12",
+      "icon": "graissage",
+      "title": "Graissage",
+      "crit": false
+     }
+    ]
+   },
+   {
+    "num": 2,
+    "title": "Cabine et commandes",
+    "sub": "moteur tournant",
+    "items": [
+     {
+      "id": "engin.2.1",
+      "icon": "siege",
+      "title": "Siège",
+      "crit": false
+     },
+     {
+      "id": "engin.2.2",
+      "icon": "ceinture",
+      "title": "Ceinture de sécurité",
+      "crit": true
+     },
+     {
+      "id": "engin.2.3",
+      "icon": "volant",
+      "title": "Direction",
+      "crit": true
+     },
+     {
+      "id": "engin.2.4",
+      "icon": "frein",
+      "title": "Freins",
+      "crit": true
+     },
+     {
+      "id": "engin.2.5",
+      "icon": "essuie_glace",
+      "title": "Essuie-glace",
+      "crit": false
+     },
+     {
+      "id": "engin.2.6",
+      "icon": "climatisation",
+      "title": "Climatisation",
+      "crit": false
+     }
+    ]
+   },
+   {
+    "num": 3,
+    "title": "Signalisation et communication",
+    "sub": "moteur tournant",
+    "items": [
+     {
+      "id": "engin.3.1",
+      "icon": "gyrophare",
+      "title": "Gyrophares",
+      "crit": false
+     },
+     {
+      "id": "engin.3.2",
+      "icon": "clignotants",
+      "title": "Clignotants",
+      "crit": false
+     },
+     {
+      "id": "engin.3.3",
+      "icon": "klaxon",
+      "title": "Klaxons",
+      "crit": false
+     },
+     {
+      "id": "engin.3.4",
+      "icon": "phares",
+      "title": "Phares",
+      "crit": false
+     },
+     {
+      "id": "engin.3.5",
+      "icon": "alarme_recul",
+      "title": "Alarme de recul",
+      "crit": true
+     },
+     {
+      "id": "engin.3.6",
+      "icon": "radio",
+      "title": "Radio",
+      "crit": false
+     }
+    ]
+   },
+   {
+    "num": 4,
+    "title": "Urgences",
+    "sub": "équipements obligatoires",
+    "items": [
+     {
+      "id": "engin.4.1",
+      "icon": "extincteur",
+      "title": "Extincteurs",
+      "crit": true
+     },
+     {
+      "id": "engin.4.2",
+      "icon": "trousse",
+      "title": "Kit de soin",
+      "crit": false
+     },
+     {
+      "id": "engin.4.3",
+      "icon": "arret_urgence",
+      "title": "Arrêt d’urgence",
+      "crit": true
+     },
+     {
+      "id": "engin.4.4",
+      "icon": "extinction_auto",
+      "title": "Extinction automatique",
+      "crit": false
+     },
+     {
+      "id": "engin.4.5",
+      "icon": "kit_antipollution",
+      "title": "Kit anti-pollution",
+      "crit": false
+     },
+     {
+      "id": "engin.4.6",
+      "icon": "cales",
+      "title": "Cales de roue",
+      "crit": false
+     }
+    ]
+   },
+   {
+    "num": 5,
+    "title": "Selon le type d’engin",
+    "sub": "cocher SO si l’engin n’est pas concerné",
+    "items": [
+     {
+      "id": "engin.5.1",
+      "icon": "godet",
+      "title": "Godet et dents",
+      "crit": false,
+      "sub": "Pelle, chargeuse"
+     },
+     {
+      "id": "engin.5.2",
+      "icon": "rotation",
+      "title": "Rotation tourelle",
+      "crit": true,
+      "sub": "Pelle"
+     },
+     {
+      "id": "engin.5.3",
+      "icon": "verrou",
+      "title": "Barre d’articulation",
+      "crit": true,
+      "sub": "Chargeuse"
+     },
+     {
+      "id": "engin.5.4",
+      "icon": "ralentisseur",
+      "title": "Ralentisseur",
+      "crit": true,
+      "sub": "Tombereau"
+     },
+     {
+      "id": "engin.5.5",
+      "icon": "lame",
+      "title": "Lame et ripper",
+      "crit": false,
+      "sub": "Bull, niveleuse"
+     },
+     {
+      "id": "engin.5.6",
+      "icon": "chenille",
+      "title": "Chenilles et galets",
+      "crit": false,
+      "sub": "Bull, pelle"
+     }
+    ]
+   }
+  ],
+  "roles": [
+   "Signature de l’opérateur",
+   "Responsable maintenance"
+  ]
+ },
+ "foreuse": {
+  "id": "foreuse",
+  "title": "Foreuse",
+  "machine": "foreuse",
+  "accent": "#2D6A3E",
+  "tint": "#E7F1EA",
+  "site": "Orezone Bomboré SA",
+  "fields": [
+   {
+    "key": "code",
+    "label": "ID / code foreuse",
+    "type": "text",
+    "required": true,
+    "role": "equipement"
+   },
+   {
+    "key": "marque",
+    "label": "Marque / modèle",
+    "type": "text"
+   },
+   {
+    "key": "methode",
+    "label": "Méthode",
+    "type": "choice",
+    "options": [
+     "RC",
+     "DD",
+     "Production"
+    ],
+    "required": true
+   },
+   {
+    "key": "zone",
+    "label": "Zone / fosse",
+    "type": "text"
+   },
+   {
+    "key": "heures_moteur",
+    "label": "Heures moteur",
+    "type": "number"
+   },
+   {
+    "key": "date",
+    "label": "Date d’inspection",
+    "type": "date",
+    "required": true,
+    "auto": "date"
+   },
+   {
+    "key": "shift",
+    "label": "Quart / shift",
+    "type": "choice",
+    "options": [
+     "Jour",
+     "Nuit"
+    ],
+    "required": true
+   },
+   {
+    "key": "operateur",
+    "label": "Nom opérateur",
+    "type": "text",
+    "required": true,
+    "role": "operateur"
+   }
+  ],
+  "sections": [
+   {
+    "num": 1,
+    "title": "Niveaux et fluides",
+    "sub": "moteur arrêté",
+    "items": [
+     {
+      "id": "foreuse.1.1",
+      "icon": "huile",
+      "title": "Huile moteur",
+      "crit": false
+     },
+     {
+      "id": "foreuse.1.2",
+      "icon": "huile_hydraulique",
+      "title": "Huile hydraulique",
+      "crit": true
+     },
+     {
+      "id": "foreuse.1.3",
+      "icon": "refroidissement",
+      "title": "Liquide de refroidissement",
+      "crit": false
+     },
+     {
+      "id": "foreuse.1.4",
+      "icon": "jauge_carburant",
+      "title": "Niveau carburant",
+      "crit": false
+     },
+     {
+      "id": "foreuse.1.5",
+      "icon": "fuite",
+      "title": "Absence de fuites",
+      "crit": false
+     },
+     {
+      "id": "foreuse.1.6",
+      "icon": "compresseur",
+      "title": "Huile compresseur",
+      "crit": false
+     }
+    ]
+   },
+   {
+    "num": 2,
+    "title": "Sécurité et signalisation",
+    "sub": "moteur tournant",
+    "items": [
+     {
+      "id": "foreuse.2.1",
+      "icon": "arret_urgence",
+      "title": "Arrêts d’urgence",
+      "crit": true
+     },
+     {
+      "id": "foreuse.2.2",
+      "icon": "alarme_recul",
+      "title": "Klaxon et alarme de recul",
+      "crit": true
+     },
+     {
+      "id": "foreuse.2.3",
+      "icon": "gyrophare",
+      "title": "Gyrophare et feux de travail",
+      "crit": false
+     },
+     {
+      "id": "foreuse.2.4",
+      "icon": "extincteur",
+      "title": "Extincteur",
+      "crit": true
+     },
+     {
+      "id": "foreuse.2.5",
+      "icon": "camera",
+      "title": "Vitres, rétros, caméras",
+      "crit": false
+     },
+     {
+      "id": "foreuse.2.6",
+      "icon": "protection",
+      "title": "Cage de rotation",
+      "crit": true
+     }
+    ]
+   },
+   {
+    "num": 3,
+    "title": "Structure et mât de forage",
+    "sub": null,
+    "items": [
+     {
+      "id": "foreuse.3.1",
+      "icon": "fissure",
+      "title": "Fissures mât et châssis",
+      "crit": false
+     },
+     {
+      "id": "foreuse.3.2",
+      "icon": "tete_rotation",
+      "title": "Tête de rotation",
+      "crit": false
+     },
+     {
+      "id": "foreuse.3.3",
+      "icon": "glissieres",
+      "title": "Glissières, patins",
+      "crit": false
+     },
+     {
+      "id": "foreuse.3.4",
+      "icon": "flexible_hydraulique",
+      "title": "Flexibles hydrauliques",
+      "crit": true
+     },
+     {
+      "id": "foreuse.3.5",
+      "icon": "verin_mat",
+      "title": "Vérins de calage et mât",
+      "crit": true
+     },
+     {
+      "id": "foreuse.3.6",
+      "icon": "anti_fouet",
+      "title": "Attaches anti-fouet",
+      "crit": true
+     }
+    ]
+   },
+   {
+    "num": 4,
+    "title": "Éléments de levage et traction",
+    "sub": null,
+    "items": [
+     {
+      "id": "foreuse.4.1",
+      "icon": "treuil",
+      "title": "Câbles métalliques",
+      "crit": true
+     },
+     {
+      "id": "foreuse.4.2",
+      "icon": "poulie",
+      "title": "Poulies et serre-câbles",
+      "crit": false
+     },
+     {
+      "id": "foreuse.4.3",
+      "icon": "crochet",
+      "title": "Crochets et linguets",
+      "crit": true
+     },
+     {
+      "id": "foreuse.4.4",
+      "icon": "chaine",
+      "title": "Chaînes de traction",
+      "crit": false
+     },
+     {
+      "id": "foreuse.4.5",
+      "icon": "machoires",
+      "title": "Mâchoires et dévisseur",
+      "crit": true
+     },
+     {
+      "id": "foreuse.4.6",
+      "icon": "elingue",
+      "title": "Élingues et manilles",
+      "crit": false
+     }
+    ]
+   },
+   {
+    "num": 5,
+    "title": "Train de roulement / porteur",
+    "sub": null,
+    "items": [
+     {
+      "id": "foreuse.5.1",
+      "icon": "chenille",
+      "title": "Chenilles",
+      "crit": false
+     },
+     {
+      "id": "foreuse.5.2",
+      "icon": "frein",
+      "title": "Frein de parc et d’urgence",
+      "crit": true
+     },
+     {
+      "id": "foreuse.5.3",
+      "icon": "debris",
+      "title": "Débris dans le train",
+      "crit": false
+     },
+     {
+      "id": "foreuse.5.4",
+      "icon": "marches",
+      "title": "Marches et garde-corps",
+      "crit": false
+     },
+     {
+      "id": "foreuse.5.5",
+      "icon": "ceinture",
+      "title": "Ceinture de sécurité",
+      "crit": true
+     },
+     {
+      "id": "foreuse.5.6",
+      "icon": "batterie",
+      "title": "Batterie et câbles",
+      "crit": false
+     }
+    ]
+   },
+   {
+    "num": 6,
+    "title": "Aire de forage et outils",
+    "sub": null,
+    "items": [
+     {
+      "id": "foreuse.6.1",
+      "icon": "balisage",
+      "title": "Plateforme balisée",
+      "crit": false
+     },
+     {
+      "id": "foreuse.6.2",
+      "icon": "ligne_electrique",
+      "title": "Aucune ligne électrique",
+      "crit": false
+     },
+     {
+      "id": "foreuse.6.3",
+      "icon": "tiges",
+      "title": "Tiges et filetages",
+      "crit": false
+     },
+     {
+      "id": "foreuse.6.4",
+      "icon": "taillant",
+      "title": "Taillant / marteau",
+      "crit": false
+     },
+     {
+      "id": "foreuse.6.5",
+      "icon": "lubrificateur",
+      "title": "Lubrificateur",
+      "crit": false
+     },
+     {
+      "id": "foreuse.6.6",
+      "icon": "poussiere",
+      "title": "Abattage poussières",
+      "crit": false
+     }
+    ]
+   },
+   {
+    "num": 7,
+    "title": "Selon la méthode",
+    "sub": "cocher SO pour les autres méthodes",
+    "items": [
+     {
+      "id": "foreuse.7.1",
+      "icon": "cyclone",
+      "title": "Cyclone",
+      "crit": false,
+      "sub": "Forage RC"
+     },
+     {
+      "id": "foreuse.7.2",
+      "icon": "splitter",
+      "title": "Séparateur (splitter)",
+      "crit": false,
+      "sub": "Forage RC"
+     },
+     {
+      "id": "foreuse.7.3",
+      "icon": "pompe",
+      "title": "Pompe à boue",
+      "crit": true,
+      "sub": "Carottage DD"
+     },
+     {
+      "id": "foreuse.7.4",
+      "icon": "carottier",
+      "title": "Tube carottier",
+      "crit": false,
+      "sub": "Carottage DD"
+     },
+     {
+      "id": "foreuse.7.5",
+      "icon": "carrousel",
+      "title": "Carrousel de tiges",
+      "crit": false,
+      "sub": "Production"
+     },
+     {
+      "id": "foreuse.7.6",
+      "icon": "plan_foration",
+      "title": "Plan de foration",
+      "crit": false,
+      "sub": "Production"
+     }
+    ]
+   }
+  ],
+  "roles": [
+   "Signature de l’opérateur",
+   "Superviseur / HSE"
+  ]
+ }
+}

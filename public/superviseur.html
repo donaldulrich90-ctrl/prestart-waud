@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1a1f26">
+<title>Prestart WAUD — superviseur</title>
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="barre">
+  <img src="/logo-waud.jpg" alt="West African United Drilling sarl">
+  <div class="nom">Prestart · superviseur<small>Site de Bomboré</small></div>
+  <div class="etat">
+    <span id="maj" class="puce">…</span>
+    <button id="deconnexion" class="btn petit" type="button" hidden>Se déconnecter</button>
+  </div>
+</header>
+<main id="app"><p class="vide">Chargement…</p></main>
+<dialog id="detail" class="detail" aria-labelledby="detail-titre">
+  <div class="detail-tete"><h2 id="detail-titre">Fiche</h2>
+    <button class="btn petit" type="button" id="imprimer">Imprimer</button>
+    <button class="btn petit" type="button" id="fermer">Fermer</button></div>
+  <div class="detail-corps" id="detail-corps"></div>
+</dialog>
+<script src="/sup.js"></script>
+</body>
+</html>
