@@ -268,6 +268,7 @@
       h('div', { class: 'ligne1' }, h('strong', { text: f.equipement }), h('span', { text: `· ${titre}` }),
         h('span', { class: `statut ${f.statut}`, text: LIBELLE[f.statut] })),
       h('div', { class: 'aide', text: `${jourFr(f.date)} · shift ${f.shift || '?'} · ${f.operateur} · rempli le ${dateFr(f.rempli_le)}` }),
+      f.pec_le ? h('div', { class: 'pec', text: `🔧 Pris en charge par la maintenance le ${dateFr(f.pec_le)} (${f.pec_par})${f.pec_note ? ` : ${f.pec_note}` : ''}` }) : null,
       h('ul', {}, f.points_nc.map((p) => h('li', {}, p.critique ? '★ ' : '', h('strong', { text: p.titre }), p.defaut ? ` : ${p.defaut}` : ''))),
       h('div', { class: 'actions' },
         h('button', { class: 'btn petit', type: 'button', onclick: () => voir(f.id) }, 'Voir la fiche'),

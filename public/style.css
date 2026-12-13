@@ -415,3 +415,4 @@ tr.inactif td, .site.inactif { opacity: .55; }
 .code-site { font-size: 30px; font-weight: 900; letter-spacing: .12em; font-variant-numeric: tabular-nums; color: var(--ink); }
 .site .actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .actions-papier { display: flex; flex-wrap: wrap; gap: 8px; }
+.ouvert .pec { margin-top: 4px; font-size: 13px; font-weight: 700; color: #1d4ed8; }
