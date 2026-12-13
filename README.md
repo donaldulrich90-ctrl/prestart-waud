@@ -78,6 +78,7 @@ Le portail est la seule source des abonnements. Il appelle le Prestart avec l’
 | `GET /api/service/usage?tenant=` | engins, téléphones, sites utilisés, fiches du mois, limites, état de l’abonnement |
 | `GET /api/service/metrics?tenant=&start=&end=` | nombre de fiches, aptes, réserves, inaptes, défauts ouverts |
 | `GET /api/service/hse?forage=` ou `?mine=` ou `?tenant=` | volet Santé & sécurité : fiches du jour, défauts à traiter, fiches des 7 derniers jours (`jours=` jusqu’à 31) avec leur lien d’impression (valable 12 h), fiches vierges. 404 `code: absent` (avec les fiches vierges) si l’entreprise n’a pas le Prestart |
+| `GET /api/service/defauts?forage=` ou `?mine=` ou `?tenant=` | maintenance de la plateforme : tous les défauts à traiter (200 au plus, critiques d’abord) avec l’engin enregistré, le site, la prise en charge et le lien d’impression |
 | `POST /api/service/fiches/<id>/pec` | la maintenance de la plateforme prend le défaut en charge : `{forage|mine|tenant, par, note}` (intervention planifiée, panne confirmée). Visible dans l’espace chef |
 | `POST /api/service/fiches/<id>/traiter` | la maintenance a réparé : `{forage|mine|tenant, par, note}`. Le défaut sort des « défauts à traiter » |
 

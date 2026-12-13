@@ -867,13 +867,29 @@ async function api(req, res, url) {
       return envoyer(res, 200, { tenant: e.id, start: du, end: au, fiches: compte.APTE + compte.RESERVE + compte.INAPTE,
         apte: compte.APTE, reserve: compte.RESERVE, inapte: compte.INAPTE, defauts_ouverts: sql.ouvertsCompte.get(e.id).n });
     }
+    const entrepriseLiee = (o) => (o.tenant ? sql.entreprise.get(texte(o.tenant, 64).toLowerCase())
+      : o.forage ? sql.entrepriseParForage.get(texte(o.forage, 64))
+        : o.mine ? sql.entrepriseParMine.get(texte(o.mine, 64)) : null);
+    const ligneDefaut = (e) => {
+      const sites = Object.fromEntries(sql.sites.all(e.id).map((x) => [x.id, x.nom]));
+      return (r) => {
+        const g = r.engin_id ? sql.enginId.get(r.engin_id, e.id) : null;
+        return { ...resumeLigne(r), site_nom: sites[r.site_id] || '', impression: lienImpression(e, r.id),
+          engin: g ? { numero: g.numero, categorie: g.categorie, modele: g.modele } : null };
+      };
+    };
+    // Maintenance de la plateforme : tous les défauts à traiter (200 au plus), critiques d'abord.
+    if (route === '/api/service/defauts' && methode === 'GET') {
+      const e = entrepriseLiee(Object.fromEntries(url.searchParams));
+      if (!e) throw new ErreurHttp(404, 'Le Prestart numérique n’est pas activé pour cette entreprise');
+      return envoyer(res, 200, { tenant: e.id, entreprise: { nom: e.nom }, abonnement: etatAbonnement(e),
+        ouverts: sql.aTraiter.all(e.id).map(ligneDefaut(e)) });
+    }
     // Maintenance de la plateforme : prise en charge (intervention planifiée, panne confirmée), puis réparation.
     const suivi = /^\/api\/service\/fiches\/([A-Za-z0-9-]{8,64})\/(pec|traiter)$/.exec(route);
     if (suivi && methode === 'POST') {
       const b = await lireCorps(req);
-      const e = b.tenant ? sql.entreprise.get(texte(b.tenant, 64).toLowerCase())
-        : b.forage ? sql.entrepriseParForage.get(texte(b.forage, 64))
-          : b.mine ? sql.entrepriseParMine.get(texte(b.mine, 64)) : null;
+      const e = entrepriseLiee(b);
       if (!e) throw new ErreurHttp(404, 'Entreprise inconnue du Prestart');
       const par = texte(b.par, 80);
       if (!par) throw new ErreurHttp(400, 'Indiquez qui intervient');
@@ -888,9 +904,7 @@ async function api(req, res, url) {
     // fiches récentes avec leur lien d'impression, et fiches papier vierges (mode manuel).
     if (route === '/api/service/hse' && methode === 'GET') {
       const q = url.searchParams;
-      const e = q.get('tenant') ? sql.entreprise.get(texte(q.get('tenant'), 64).toLowerCase())
-        : q.get('forage') ? sql.entrepriseParForage.get(texte(q.get('forage'), 64))
-          : q.get('mine') ? sql.entrepriseParMine.get(texte(q.get('mine'), 64)) : null;
+      const e = entrepriseLiee(Object.fromEntries(q));
       if (!e) {
         return envoyer(res, 404, { erreur: 'Le Prestart numérique n’est pas activé pour cette entreprise', code: 'absent',
           vierges: viergesImpression(null) });
@@ -899,12 +913,7 @@ async function api(req, res, url) {
       const jours = Math.min(Math.max(Number(q.get('jours')) || 7, 1), 31);
       const compte = { APTE: 0, RESERVE: 0, INAPTE: 0 };
       for (const r of sql.resume.all(e.id, jour)) compte[r.statut] = r.n;
-      const sites = Object.fromEntries(sql.sites.all(e.id).map((x) => [x.id, x.nom]));
-      const ligne = (r) => {
-        const g = r.engin_id ? sql.enginId.get(r.engin_id, e.id) : null;
-        return { ...resumeLigne(r), site_nom: sites[r.site_id] || '', impression: lienImpression(e, r.id),
-          engin: g ? { numero: g.numero, categorie: g.categorie, modele: g.modele } : null };
-      };
+      const ligne = ligneDefaut(e);
       return envoyer(res, 200, {
         tenant: e.id, entreprise: { nom: e.nom }, abonnement: etatAbonnement(e), jour, compte,
         total: compte.APTE + compte.RESERVE + compte.INAPTE,
