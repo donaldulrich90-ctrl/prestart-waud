@@ -17,11 +17,13 @@ self.PrestartMarque = (() => {
       n.append(...enfants.filter((x) => x !== null && x !== undefined && x !== ''));
       return n;
     };
+    // Sur un téléphone, le logo porte déjà le nom de l'entreprise : on n'écrit que le site à côté (voir style.css).
+    barre.classList.toggle('avec-logo', Boolean(entreprise && entreprise.logo && lieu));
     if (entreprise) {
       img.src = entreprise.logo || LOGO_GE;
       img.alt = entreprise.nom;
       img.className = entreprise.logo ? 'logo-client' : '';
-      nom.replaceChildren(el('span', { class: 'titre' }, entreprise.nom, lieu ? el('span', { class: 'lieu' }, ` · ${lieu}`) : null),
+      nom.replaceChildren(el('span', { class: 'titre' }, el('span', { class: 'ent' }, entreprise.nom), lieu ? el('span', { class: 'lieu' }, lieu) : null),
         el('small', {}, sousTitre ? `${sousTitre} · ` : '', 'par ', el('img', { class: 'mini-ge', src: LOGO_GE, alt: '' }), 'GOOD ENGINEERS'));
     } else {
       img.src = LOGO_GE;

@@ -40,7 +40,13 @@ h1, h2, h3 { line-height: 1.15; margin: 0; }
 .barre .nom .titre { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .barre .nom small img.mini-ge { height: 15px; width: auto; vertical-align: -3px; margin: 0 3px 0 2px; }
 .barre .nom .lieu { font-weight: 600; text-transform: none; color: var(--muted); }
-@media (max-width: 480px) { .barre > img.logo-client { height: 40px; max-width: 108px; } }
+.barre .nom .lieu::before { content: ' · '; }
+@media (max-width: 480px) {
+  .barre > img.logo-client { height: 40px; max-width: 108px; }
+  .barre.avec-logo .nom .ent { display: none; }
+  .barre.avec-logo .nom .lieu { color: var(--ink); font-weight: 800; }
+  .barre.avec-logo .nom .lieu::before { content: none; }
+}
 .barre .nom { font-weight: 800; letter-spacing: .02em; text-transform: uppercase; font-size: 15px; }
 .barre .nom small { display: block; font-weight: 700; text-transform: none; letter-spacing: .02em; color: #9a6a08; font-size: 12px; }
 .barre .etat { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
