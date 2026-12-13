@@ -52,7 +52,7 @@
     clearInterval(minuterie);
     $('#deconnexion').hidden = true;
     $('#maj').hidden = true;
-    const portail = (moi && moi.portail) || 'https://geportail.duckdns.org';
+    const portail = (moi && moi.portail) || 'https://geportail.faeststore.com';
     app.replaceChildren(h('div', { class: 'porte' },
       h('h1', { text: 'Espace chef' }),
       h('p', { text: message && message !== 'Session terminée' ? message : 'Connectez-vous depuis le portail GOOD ENGINEERS, puis ouvrez le module Prestart.' }),

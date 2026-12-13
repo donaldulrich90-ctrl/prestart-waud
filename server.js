@@ -11,7 +11,7 @@
  *   SERVICE_API_KEY    clé partagée avec le portail (en-tête X-Service-Key) : entreprises, forfaits, suspension
  *   SSO_SHARED_SECRET  secret partagé avec le portail : connexion des chefs depuis le portail (jeton signé)
  *   SSO_ISSUER         émetteur attendu dans le jeton (portail-ge par défaut)
- *   PORTAIL_URL        adresse du portail GOOD ENGINEERS (https://geportail.duckdns.org par défaut)
+ *   PORTAIL_URL        adresse du portail GOOD ENGINEERS (https://geportail.faeststore.com par défaut)
  *   JOURS_GRACE        jours d'utilisation après la fin ou la suspension de l'abonnement (7 par défaut)
  */
 const http = require('node:http');
@@ -25,7 +25,7 @@ const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const CLE_SERVICE = process.env.SERVICE_API_KEY || '';
 const SECRET_SSO = process.env.SSO_SHARED_SECRET || '';
 const EMETTEUR_SSO = process.env.SSO_ISSUER || 'portail-ge';
-const PORTAIL_URL = (process.env.PORTAIL_URL || 'https://geportail.duckdns.org').replace(/\/+$/, '');
+const PORTAIL_URL = (process.env.PORTAIL_URL || 'https://geportail.faeststore.com').replace(/\/+$/, '');
 const JOURS_GRACE = Math.max(0, Number(process.env.JOURS_GRACE ?? 7) || 0);
 // Adresse publique du Prestart : liens d'impression envoyés au volet Santé & sécurité de la plateforme.
 const PRESTART_URL = (process.env.PRESTART_URL || 'https://prestart.faeststore.com').replace(/\/+$/, '');

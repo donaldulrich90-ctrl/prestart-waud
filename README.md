@@ -100,7 +100,7 @@ téléphone) à la première ouverture, puis servie à une adresse propre à l�
 4. **Variables d’environnement** :
    - `SERVICE_API_KEY` (obligatoire) : la même valeur que `SERVICE_API_KEY` du portail ;
    - `SSO_SHARED_SECRET` (obligatoire) : la même valeur que `SSO_SHARED_SECRET` du portail ;
-   - `PORTAIL_URL` (facultatif) : adresse du portail, par défaut `https://geportail.duckdns.org` ;
+   - `PORTAIL_URL` (facultatif) : adresse du portail, par défaut `https://geportail.faeststore.com` ;
    - `SSO_ISSUER` (facultatif, `portail-ge`) et `JOURS_GRACE` (facultatif, `7`) ;
    - `PRESTART_URL` (facultatif) : adresse publique du Prestart, pour les liens d’impression (par défaut
      `https://prestart.faeststore.com`).
