@@ -27,6 +27,9 @@ const SECRET_SSO = process.env.SSO_SHARED_SECRET || '';
 const EMETTEUR_SSO = process.env.SSO_ISSUER || 'portail-ge';
 const PORTAIL_URL = (process.env.PORTAIL_URL || 'https://geportail.duckdns.org').replace(/\/+$/, '');
 const JOURS_GRACE = Math.max(0, Number(process.env.JOURS_GRACE ?? 7) || 0);
+// Adresse publique du Prestart : liens d'impression envoyés au volet Santé & sécurité de la plateforme.
+const PRESTART_URL = (process.env.PRESTART_URL || 'https://prestart.faeststore.com').replace(/\/+$/, '');
+const DUREE_LIEN_IMPRESSION = 12 * 3600; // secondes
 const PUBLIC = path.join(__dirname, 'public');
 const FICHES_PATH = path.join(__dirname, 'shared', 'fiches.json');
 const FICHES = JSON.parse(fs.readFileSync(FICHES_PATH, 'utf8'));
@@ -126,6 +129,10 @@ for (const [nom, type] of [['photos', 'TEXT'], ['entreprise_id', 'TEXT'], ['site
 }
 const colonnesEnt = new Set(db.prepare('PRAGMA table_info(entreprises)').all().map((c) => c.name));
 if (!colonnesEnt.has('marque')) db.exec('ALTER TABLE entreprises ADD COLUMN marque TEXT');
+// Identifiants de la même entreprise dans GEDRILLING (forage) et GEMining (mine), envoyés par le portail :
+// le volet Santé & sécurité de ces applications retrouve ainsi ses fiches Prestart.
+if (!colonnesEnt.has('forage_id')) db.exec('ALTER TABLE entreprises ADD COLUMN forage_id TEXT');
+if (!colonnesEnt.has('mine_id')) db.exec('ALTER TABLE entreprises ADD COLUMN mine_id TEXT');
 db.exec(`
   CREATE TABLE IF NOT EXISTS icones (
     entreprise_id  TEXT NOT NULL,
@@ -135,6 +142,9 @@ db.exec(`
     PRIMARY KEY (entreprise_id, taille)
   );
   CREATE UNIQUE INDEX IF NOT EXISTS idx_entreprises_marque ON entreprises(marque);
+  CREATE INDEX IF NOT EXISTS idx_entreprises_forage ON entreprises(forage_id);
+  CREATE INDEX IF NOT EXISTS idx_entreprises_mine ON entreprises(mine_id);
+  CREATE TABLE IF NOT EXISTS reglages (cle TEXT PRIMARY KEY, valeur TEXT NOT NULL);
   CREATE INDEX IF NOT EXISTS idx_prestarts_ent_date ON prestarts(entreprise_id, date);
   CREATE INDEX IF NOT EXISTS idx_prestarts_ent_ouverts ON prestarts(entreprise_id, nb_nc, traite_le);
   CREATE INDEX IF NOT EXISTS idx_engins_ent ON engins(entreprise_id);
@@ -149,6 +159,7 @@ const sql = {
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
   statut: db.prepare('SELECT statut, entreprise_id FROM prestarts WHERE id = ?'),
   une: db.prepare('SELECT * FROM prestarts WHERE id = ? AND entreprise_id = ?'),
+  recentes: db.prepare('SELECT * FROM prestarts WHERE entreprise_id = ? AND date >= ? ORDER BY date DESC, rempli_le DESC LIMIT 200'),
   traiter: db.prepare('UPDATE prestarts SET traite_le = ?, traite_par = ?, traite_note = ? WHERE id = ? AND entreprise_id = ?'),
   resume: db.prepare('SELECT statut, COUNT(*) AS n FROM prestarts WHERE entreprise_id = ? AND date = ? GROUP BY statut'),
   aTraiter: db.prepare(`SELECT id, type, equipement, operateur, date, shift, statut, nb_nc, nb_critiques, rempli_le, donnees, site_id
@@ -158,6 +169,11 @@ const sql = {
   // entreprises
   entreprise: db.prepare('SELECT * FROM entreprises WHERE id = ?'),
   entrepriseParMarque: db.prepare('SELECT * FROM entreprises WHERE marque = ?'),
+  entrepriseParForage: db.prepare('SELECT * FROM entreprises WHERE forage_id = ? ORDER BY maj_le DESC LIMIT 1'),
+  entrepriseParMine: db.prepare('SELECT * FROM entreprises WHERE mine_id = ? ORDER BY maj_le DESC LIMIT 1'),
+  lierPlateforme: db.prepare('UPDATE entreprises SET forage_id = ?, mine_id = ? WHERE id = ?'),
+  reglage: db.prepare('SELECT valeur FROM reglages WHERE cle = ?'),
+  poserReglage: db.prepare('INSERT OR IGNORE INTO reglages (cle, valeur) VALUES (?, ?)'),
   sansMarque: db.prepare('SELECT id FROM entreprises WHERE marque IS NULL'),
   poserMarque: db.prepare('UPDATE entreprises SET marque = ? WHERE id = ? AND marque IS NULL'),
   icones: db.prepare('SELECT taille, version FROM icones WHERE entreprise_id = ?'),
@@ -315,6 +331,14 @@ function enregistrerEntreprise(b) {
   if (ex) sql.majEntreprise.run(nom, logo, actif, suspenduLe, fin, maxE, maxT, maxS, t, id);
   else sql.creerEntreprise.run(id, nom, logo, actif, suspenduLe, fin, maxE, maxT, maxS, t, t);
   sql.poserMarque.run(crypto.randomBytes(9).toString('base64url'), id);
+  // liens avec la plateforme : seulement si le portail les envoie (vide = lien retiré)
+  const lien = (v, ancien) => (v === undefined ? ancien : (texte(v, 64) || null));
+  const fo = b.forage_id ?? b.forage_enterprise_id;
+  const mi = b.mine_id ?? b.mine_tenant_id;
+  if (fo !== undefined || mi !== undefined) {
+    const e = sql.entreprise.get(id);
+    sql.lierPlateforme.run(lien(fo, e.forage_id), lien(mi, e.mine_id), id);
+  }
   return sql.entreprise.get(id);
 }
 for (const { id } of sql.sansMarque.all()) sql.poserMarque.run(crypto.randomBytes(9).toString('base64url'), id);
@@ -362,6 +386,34 @@ function enregistrerIcones(e, b) {
     db.exec('COMMIT');
   } catch (err) { db.exec('ROLLBACK'); throw err; }
   return true;
+}
+
+// ------------------------------------------------------------------ impression des fiches
+// Un lien d'impression ouvre une fiche sans session pendant 12 heures : il est donné à la plateforme
+// (volet Santé & sécurité) par l'API de service, qui seule peut le fabriquer.
+sql.poserReglage.run('secret_impression', crypto.randomBytes(32).toString('hex'));
+const SECRET_IMPRESSION = sql.reglage.get('secret_impression').valeur;
+const signerImpression = (charge) => crypto.createHmac('sha256', SECRET_IMPRESSION).update(charge).digest('base64url');
+function lienImpression(e, ficheId) {
+  const charge = Buffer.from(JSON.stringify({ e: e.id, f: ficheId, x: Math.floor(Date.now() / 1000) + DUREE_LIEN_IMPRESSION })).toString('base64url');
+  return `${PRESTART_URL}/imprimer?t=${charge}.${signerImpression(charge)}`;
+}
+function lireLienImpression(t) {
+  const [charge, signature] = String(t || '').split('.');
+  if (!charge || !signature || !egal(signature, signerImpression(charge))) throw new ErreurHttp(403, 'Lien d’impression invalide');
+  let c;
+  try { c = JSON.parse(Buffer.from(charge, 'base64url').toString()); } catch { throw new ErreurHttp(403, 'Lien d’impression invalide'); }
+  if (!c || typeof c.e !== 'string' || typeof c.f !== 'string' || !(c.x > Date.now() / 1000)) {
+    throw new ErreurHttp(403, 'Lien d’impression expiré : rouvrez-le depuis la plateforme');
+  }
+  return c;
+}
+const viergesImpression = (e) => Object.fromEntries(['lv', 'engin', 'foreuse'].map((type) =>
+  [type, `${PRESTART_URL}/imprimer?vierge=${type}${e && e.marque ? `&m=${e.marque}` : ''}`]));
+function ficheComplete(r) {
+  const site = r.site_id ? sql.site.get(r.site_id, r.entreprise_id) : null;
+  return { ...resumeLigne(r), donnees: JSON.parse(r.donnees), signature: r.signature, photos: r.photos ? JSON.parse(r.photos) : {},
+    traite_note: r.traite_note, site_nom: site ? site.nom : '' };
 }
 
 // Manifeste de l'appli installée sur les téléphones d'une entreprise : son nom et son logo.
@@ -809,7 +861,47 @@ async function api(req, res, url) {
       return envoyer(res, 200, { tenant: e.id, start: du, end: au, fiches: compte.APTE + compte.RESERVE + compte.INAPTE,
         apte: compte.APTE, reserve: compte.RESERVE, inapte: compte.INAPTE, defauts_ouverts: sql.ouvertsCompte.get(e.id).n });
     }
+    // Volet Santé & sécurité de la plateforme (GEDRILLING, GEMining) : fiches du jour, défauts à traiter,
+    // fiches récentes avec leur lien d'impression, et fiches papier vierges (mode manuel).
+    if (route === '/api/service/hse' && methode === 'GET') {
+      const q = url.searchParams;
+      const e = q.get('tenant') ? sql.entreprise.get(texte(q.get('tenant'), 64).toLowerCase())
+        : q.get('forage') ? sql.entrepriseParForage.get(texte(q.get('forage'), 64))
+          : q.get('mine') ? sql.entrepriseParMine.get(texte(q.get('mine'), 64)) : null;
+      if (!e) {
+        return envoyer(res, 404, { erreur: 'Le Prestart numérique n’est pas activé pour cette entreprise', code: 'absent',
+          vierges: viergesImpression(null) });
+      }
+      const jour = aujourdhui();
+      const jours = Math.min(Math.max(Number(q.get('jours')) || 7, 1), 31);
+      const compte = { APTE: 0, RESERVE: 0, INAPTE: 0 };
+      for (const r of sql.resume.all(e.id, jour)) compte[r.statut] = r.n;
+      const sites = Object.fromEntries(sql.sites.all(e.id).map((x) => [x.id, x.nom]));
+      const ligne = (r) => ({ ...resumeLigne(r), site_nom: sites[r.site_id] || '', impression: lienImpression(e, r.id) });
+      return envoyer(res, 200, {
+        tenant: e.id, entreprise: { nom: e.nom }, abonnement: etatAbonnement(e), jour, compte,
+        total: compte.APTE + compte.RESERVE + compte.INAPTE,
+        ouverts: sql.aTraiter.all(e.id).slice(0, 50).map(ligne),
+        recentes: sql.recentes.all(e.id, ajouterJours(jour, -(jours - 1))).map(ligne),
+        vierges: viergesImpression(e), prestart: PRESTART_URL,
+      });
+    }
     throw new ErreurHttp(404, 'Adresse inconnue');
+  }
+
+  // --- impression : fiche ouverte par un lien signé, ou fiche vierge au logo d'une entreprise
+  if (route === '/api/impression' && methode === 'GET') {
+    const c = lireLienImpression(url.searchParams.get('t'));
+    const e = sql.entreprise.get(c.e);
+    const r = e ? sql.une.get(c.f, e.id) : null;
+    if (!r) throw new ErreurHttp(404, 'Fiche introuvable');
+    return envoyer(res, 200, { fiche: ficheComplete(r), entreprise: { nom: e.nom, logo: e.logo || null } });
+  }
+  const marqueApi = /^\/api\/marque\/([A-Za-z0-9_-]{12})$/.exec(route);
+  if (marqueApi && methode === 'GET') {
+    const e = sql.entrepriseParMarque.get(marqueApi[1]);
+    if (!e) throw new ErreurHttp(404, 'Introuvable');
+    return envoyer(res, 200, { nom: e.nom, logo: e.logo || null });
   }
 
   // --- téléphones des opérateurs
@@ -900,8 +992,7 @@ async function api(req, res, url) {
     if (m && lecture && !m[2]) {
       const r = sql.une.get(m[1], e.id);
       if (!r) throw new ErreurHttp(404, 'Fiche introuvable');
-      return envoyer(res, 200, { ...resumeLigne(r), donnees: JSON.parse(r.donnees), signature: r.signature,
-        photos: r.photos ? JSON.parse(r.photos) : {}, traite_note: r.traite_note });
+      return envoyer(res, 200, ficheComplete(r));
     }
     if (m && methode === 'POST' && m[2]) {
       const corps = await lireCorps(req);
@@ -932,6 +1023,7 @@ function fichier(req, res, url) {
   }
   if (chemin === '/') chemin = '/index.html';
   if (chemin === '/superviseur' || chemin === '/superviseur/') chemin = '/superviseur.html';
+  if (chemin === '/imprimer' || chemin === '/imprimer/') chemin = '/imprimer.html';
   if (chemin === '/fiches.json') {
     return fs.readFile(FICHES_PATH, (err, data) => err
       ? envoyer(res, 500, { erreur: 'Fiches illisibles' })

@@ -51,6 +51,17 @@ Son abonnement (nombre d’engins, de téléphones et de sites, date de fin) se 
   dans la limite de son forfait. Un chef non administrateur voit ces listes sans les modifier.
 - **Abonnement** : état, date de fin, et utilisation du forfait (par exemple « 12 / 20 engins »).
 
+**Impression (fiche papier)** — adresse `/imprimer`
+- Chaque fiche reçue s’imprime dans la mise en page exacte de la fiche papier (A4, une page), cochée ✓ ✗ SO,
+  avec le logo de l’entreprise, la signature de l’opérateur et une page 2 de détail des défauts (photos, suivi).
+  Le superviseur signe à la main sur le papier.
+- **Mode manuel (papier)** : les fiches vierges (LV, engin lourd, foreuse), au logo de l’entreprise, s’impriment
+  depuis l’espace chef ou depuis le volet Santé & sécurité de la plateforme. Elles restent disponibles même avec
+  le Prestart numérique, et pour les entreprises qui ne l’ont pas.
+
+**Volet Santé & sécurité de la plateforme** (GEDRILLING, GEMining) : un onglet Prestart montre les fiches du jour,
+les défauts à traiter et les fiches récentes, avec un bouton « Imprimer » sur chaque fiche.
+
 **Fin d’abonnement** : 7 jours de grâce avec un avertissement sur les téléphones et dans l’espace chef, puis
 blocage : plus de nouvelle fiche (les opérateurs reprennent les fiches papier), espace chef fermé. Rien n’est
 effacé : les fiches gardées sur les téléphones partent dès le renouvellement.
@@ -66,6 +77,10 @@ Le portail est la seule source des abonnements. Il appelle le Prestart avec l’
 | `POST /api/service/module-state` | active ou suspend : `{tenant, active}` (suspension : 7 jours de grâce puis blocage) |
 | `GET /api/service/usage?tenant=` | engins, téléphones, sites utilisés, fiches du mois, limites, état de l’abonnement |
 | `GET /api/service/metrics?tenant=&start=&end=` | nombre de fiches, aptes, réserves, inaptes, défauts ouverts |
+| `GET /api/service/hse?forage=` ou `?mine=` ou `?tenant=` | volet Santé & sécurité : fiches du jour, défauts à traiter, fiches des 7 derniers jours (`jours=` jusqu’à 31) avec leur lien d’impression (valable 12 h), fiches vierges. 404 `code: absent` (avec les fiches vierges) si l’entreprise n’a pas le Prestart |
+
+Le portail envoie aussi, dans `POST /api/service/enterprise`, les identifiants de la même entreprise dans
+GEDRILLING (`forage_id`) et GEMining (`mine_id`) : c’est ainsi que leur volet Santé & sécurité retrouve ses fiches.
 
 Les chefs arrivent par `GET /sso?token=…` : jeton JWT HS256 signé avec `SSO_SHARED_SECRET`, émetteur `portail-ge`,
 audience `prestart`, valable une minute et une seule fois (champs `sub`, `name`, `role`, `ent` = identifiant de
@@ -86,7 +101,9 @@ téléphone) à la première ouverture, puis servie à une adresse propre à l�
    - `SERVICE_API_KEY` (obligatoire) : la même valeur que `SERVICE_API_KEY` du portail ;
    - `SSO_SHARED_SECRET` (obligatoire) : la même valeur que `SSO_SHARED_SECRET` du portail ;
    - `PORTAIL_URL` (facultatif) : adresse du portail, par défaut `https://geportail.duckdns.org` ;
-   - `SSO_ISSUER` (facultatif, `portail-ge`) et `JOURS_GRACE` (facultatif, `7`).
+   - `SSO_ISSUER` (facultatif, `portail-ge`) et `JOURS_GRACE` (facultatif, `7`) ;
+   - `PRESTART_URL` (facultatif) : adresse publique du Prestart, pour les liens d’impression (par défaut
+     `https://prestart.faeststore.com`).
 5. **Domaine** : par exemple `prestart.votre-domaine.com`, avec HTTPS (Coolify s’en occupe).
    HTTPS est indispensable pour le fonctionnement hors connexion.
 6. Déployer, puis vérifier que `https://prestart.votre-domaine.com/api/sante` répond `{"ok":true}`.
@@ -156,6 +173,8 @@ Ne changez pas l’`id` d’un point déjà utilisé : les anciennes fiches y fo
   `public/marque.js` (logo du client, icône de l’appli), `public/sw.js` (cache hors connexion), fiches en attente
   dans le navigateur (IndexedDB).
 - Espace chef : `public/superviseur.html`, `public/sup.js`.
+- Impression : `public/imprimer.html`, `public/imprimer.js`, `public/imprimer.css` ; gabarits des fiches papier
+  `public/gabarits.js`, générés depuis les fiches imprimées (mêmes points, mêmes dessins).
 - Chaque donnée porte l’entreprise : un chef, un téléphone ou un appel ne voit que son entreprise.
 - Téléphones : `POST /api/appareil/activer` (code du site) donne un jeton secret, gardé sur le téléphone et envoyé
   dans l’en-tête `X-Appareil` ; le serveur n’en garde que l’empreinte. `GET /api/appareil/config` : logo, site,

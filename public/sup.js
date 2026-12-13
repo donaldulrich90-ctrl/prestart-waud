@@ -28,6 +28,7 @@
   const ilYa = (jours) => { const d = new Date(Date.now() - jours * 86400000); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 
   let moi = null;
+  let ficheOuverte = null;
   let PARC = { sites: [], engins: [], telephones: [], compteurs: {}, limites: {} };
   let FICHES = null;
   let minuterie = null;
@@ -208,7 +209,12 @@
       h('section', { class: 'bloc', id: 'bloc-ouverts' }, h('h2', { text: 'Défauts à traiter' }),
         h('p', { class: 'aide', text: 'Fiches avec au moins un point non conforme, pas encore marquées comme traitées. Les engins inaptes sont en tête.' }),
         h('div', { class: 'ouverts', id: 'ouverts' })),
-      historique());
+      historique(),
+      h('section', { class: 'bloc' }, h('h2', { text: 'Fiches papier (mode manuel)' }),
+        h('p', { class: 'aide', text: 'Sans téléphone, sans réseau, ou en secours : imprimez les fiches vierges, à votre logo. Elles reprennent exactement les points de l’appli.' }),
+        h('div', { class: 'actions-papier' }, [['lv', 'Véhicule léger (LV)'], ['engin', 'Engin lourd'], ['foreuse', 'Foreuse']].map(([t, lib]) =>
+          h('a', { class: 'btn petit', target: '_blank', rel: 'noopener',
+            href: `/imprimer?vierge=${t}${moi && moi.entreprise.marque ? `&m=${encodeURIComponent(moi.entreprise.marque)}` : ''}` }, `Fiche ${lib}`)))));
     rafraichir();
     clearInterval(minuterie);
     minuterie = setInterval(rafraichir, 60_000);
@@ -325,6 +331,7 @@
     const dlg = $('#detail');
     const corps = $('#detail-corps');
     corps.replaceChildren(h('p', { class: 'vide', text: 'Chargement…' }));
+    ficheOuverte = id;
     if (!dlg.open) dlg.showModal();
     try {
       const f = await (await appel(`/api/superviseur/fiches/${encodeURIComponent(id)}`)).json();
@@ -364,7 +371,9 @@
 
   // ---------------------------------------------------------------- démarrage
   $('#fermer').addEventListener('click', () => $('#detail').close());
-  $('#imprimer').addEventListener('click', () => window.print());
+  $('#imprimer').addEventListener('click', () => {
+    if (ficheOuverte) window.open(`/imprimer?fiche=${encodeURIComponent(ficheOuverte)}&auto=1`, '_blank', 'noopener');
+  });
   $('#deconnexion').addEventListener('click', async () => {
     try { await fetch('/api/superviseur/deconnexion', { method: 'POST', credentials: 'same-origin' }); } catch { /* rien */ }
     moi = null;
