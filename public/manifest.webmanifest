@@ -1,6 +1,6 @@
 {
   "id": "/",
-  "name": "Prestart WAUD",
+  "name": "Prestart GOOD ENGINEERS",
   "short_name": "Prestart",
   "description": "Fiches d'inspection pré-démarrage : véhicules légers, engins lourds et foreuses.",
   "lang": "fr",
@@ -8,8 +8,8 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#ffffff",
-  "theme_color": "#1a1f26",
+  "background_color": "#061b15",
+  "theme_color": "#061b15",
   "icons": [
     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" }

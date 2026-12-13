@@ -1,5 +1,5 @@
 'use strict';
-/* Prestart WAUD — espace superviseur : fiches du jour, défauts à traiter, historique, export. */
+/* Prestart GOOD ENGINEERS — espace superviseur : fiches du jour, défauts à traiter, historique, export. */
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
   const app = $('#app');

@@ -36,7 +36,7 @@ h1, h2, h3 { line-height: 1.15; margin: 0; }
 }
 .barre img { height: 34px; width: auto; }
 .barre .nom { font-weight: 800; letter-spacing: .02em; text-transform: uppercase; font-size: 15px; }
-.barre .nom small { display: block; font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--muted); font-size: 12px; }
+.barre .nom small { display: block; font-weight: 700; text-transform: none; letter-spacing: .02em; color: #9a6a08; font-size: 12px; }
 .barre .etat { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .puce {
   display: inline-flex; align-items: center; gap: 5px;

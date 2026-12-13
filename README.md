@@ -1,6 +1,6 @@
-# Prestart WAUD
+# Prestart GOOD ENGINEERS
 
-Application web des fiches d’inspection pré-démarrage de West African United Drilling (site de Bomboré) :
+Application web des fiches d’inspection pré-démarrage de GOOD ENGINEERS :
 véhicules légers (LV), engins lourds et foreuses. Elle reprend les fiches papier : mêmes rubriques, mêmes points,
 un dessin par point, et ✓ conforme / ✗ non conforme / SO sans objet.
 
@@ -94,7 +94,7 @@ Tout est dans `shared/fiches.json` : rubriques, points, points critiques (`"crit
 Chaque point utilise un dessin de `public/icones.js` (clé `"icon"`). Après une modification :
 
 1. redéployer ;
-2. changer `VERSION` dans `public/sw.js` (par exemple `prestart-waud-v4`) pour que les téléphones prennent
+2. changer `VERSION` dans `public/sw.js` (par exemple `prestart-ge-v5`) pour que les téléphones prennent
    la nouvelle version tout de suite.
 
 Ne changez pas l’`id` d’un point déjà utilisé : les anciennes fiches y font référence.

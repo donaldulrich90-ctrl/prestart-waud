@@ -1,8 +1,8 @@
 'use strict';
 /* Garde l'appli opérateur sur le téléphone pour qu'elle s'ouvre sans réseau.
    Changez VERSION à chaque mise à jour des fichiers de l'appli. */
-const VERSION = 'prestart-waud-v3';
-const FICHIERS = ['/', '/index.html', '/style.css', '/app.js', '/simple.js', '/icones.js', '/fiches.json', '/logo-waud.jpg',
+const VERSION = 'prestart-ge-v4';
+const FICHIERS = ['/', '/index.html', '/style.css', '/app.js', '/simple.js', '/icones.js', '/fiches.json', '/logo-ge.png',
   '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {

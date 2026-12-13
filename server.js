@@ -1,6 +1,6 @@
 'use strict';
 /*
- * Prestart WAUD — serveur des fiches d'inspection pré-démarrage.
+ * Prestart GOOD ENGINEERS — serveur des fiches d'inspection pré-démarrage.
  * Aucune dépendance : Node 22.13 ou plus récent (module node:sqlite intégré).
  *
  * Variables d'environnement :
@@ -389,7 +389,7 @@ const serveur = http.createServer(async (req, res) => {
 });
 
 serveur.listen(PORT, () => {
-  console.log(`Prestart WAUD prêt sur le port ${PORT} (données : ${DATA_DIR})`);
+  console.log(`Prestart GOOD ENGINEERS prêt sur le port ${PORT} (données : ${DATA_DIR})`);
   if (!CODE_SUPERVISEUR) console.warn('Attention : SUPERVISEUR_CODE n’est pas défini, l’espace superviseur reste fermé.');
 });
 

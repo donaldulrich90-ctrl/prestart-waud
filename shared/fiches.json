@@ -5,7 +5,7 @@
   "machine": "pickup",
   "accent": "#1F4E8C",
   "tint": "#E8EEF7",
-  "site": "Bomboré",
+  "site": "",
   "fields": [
    {
     "key": "numero",
@@ -310,7 +310,7 @@
   "machine": "tombereau",
   "accent": "#B35400",
   "tint": "#F8ECE2",
-  "site": "Bomboré",
+  "site": "",
   "fields": [
    {
     "key": "equipement",
@@ -649,7 +649,7 @@
   "machine": "foreuse",
   "accent": "#2D6A3E",
   "tint": "#E7F1EA",
-  "site": "Orezone Bomboré SA",
+  "site": "",
   "fields": [
    {
     "key": "code",

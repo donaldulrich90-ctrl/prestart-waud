@@ -1,5 +1,5 @@
 'use strict';
-/* Prestart WAUD — appli opérateur. Fonctionne hors connexion : les fiches attendent sur le téléphone
+/* Prestart GOOD ENGINEERS — appli opérateur. Fonctionne hors connexion : les fiches attendent sur le téléphone
    et partent dès que le réseau revient. */
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
@@ -425,7 +425,7 @@
       champsBloc.append(blocsChamps[c.key]);
     }
     form.append(h('section', { class: 'bloc' }, h('h2', { text: 'Informations' }), champsBloc,
-      h('p', { class: 'aide' }, `Site : ${f.site}`)));
+      f.site ? h('p', { class: 'aide' }, `Site : ${f.site}`) : null));
 
     // Rubriques et points
     for (const s of f.sections) {
