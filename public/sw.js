@@ -1,7 +1,7 @@
 'use strict';
 /* Garde l'appli opérateur sur le téléphone pour qu'elle s'ouvre sans réseau.
    Changez VERSION à chaque mise à jour des fichiers de l'appli. */
-const VERSION = 'prestart-ge-v8';
+const VERSION = 'prestart-ge-v9';
 const FICHIERS = ['/', '/index.html', '/style.css', '/app.js', '/simple.js', '/icones.js', '/marque.js', '/fiches.json', '/logo-ge.png',
   '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
 
