@@ -381,6 +381,17 @@
     ['Tube carottier', 'Core barrel', 'कोर बैरल', '岩芯管'],
     ['Carrousel de tiges', 'Rod carousel', 'रॉड कैरोसेल', '钻杆架'],
     ['Plan de foration', 'Drill plan', 'ड्रिल प्लान', '钻孔设计'],
+    // étiquette QR collée sur l'engin
+    ['Étiquette de l’engin lue. Activez d’abord ce téléphone avec le code du site (affiche QR du site, ou code donné par votre chef) : la fiche de l’engin s’ouvrira ensuite.', 'Machine label read. First activate this phone with the site code (site QR poster, or code from your supervisor): the machine checklist will open next.', 'मशीन का लेबल पढ़ लिया गया। पहले साइट कोड से यह फ़ोन सक्रिय करें (साइट का QR पोस्टर, या सुपरवाइज़र से मिला कोड): उसके बाद मशीन की चेकलिस्ट खुलेगी।', '已读取设备标签。请先用工地代码激活此手机（工地二维码海报，或主管给的代码）：之后会打开该设备的检查表。'],
+    ['Recherche de l’engin…', 'Looking for the machine…', 'मशीन खोजी जा रही है…', '正在查找设备…'],
+    ['Engin pas trouvé sur ce téléphone', 'Machine not found on this phone', 'इस फ़ोन पर मशीन नहीं मिली', '此手机上找不到该设备'],
+    ['Choisir l’engin dans la liste', 'Choose the machine from the list', 'सूची से मशीन चुनें', '从列表中选择设备'],
+    ['Cet engin n’est pas dans la liste de ce téléphone. Avec du réseau, la liste se met à jour : scannez de nouveau l’étiquette, ou choisissez l’engin dans la liste.', 'This machine is not in this phone’s list. With network, the list updates itself: scan the label again, or choose the machine from the list.', 'यह मशीन इस फ़ोन की सूची में नहीं है। नेटवर्क मिलने पर सूची अपने-आप अपडेट होती है: लेबल फिर से स्कैन करें, या सूची से मशीन चुनें।', '此设备不在本手机的列表中。有网络时列表会自动更新：请重新扫描标签，或从列表中选择设备。'],
+    ['L’engin {n} est retiré du service : prévenez votre chef.', 'Machine {n} is out of service: tell your supervisor.', 'मशीन {n} सेवा से हटा दी गई है: अपने सुपरवाइज़र को बताएँ।', '设备 {n} 已停用：请通知主管。'],
+    ['L’engin {n} est enregistré sur le site {s}. Demandez à votre chef de le rattacher à votre site, ou scannez l’affiche QR du site {s}.', 'Machine {n} is registered on site {s}. Ask your supervisor to move it to your site, or scan the QR poster of site {s}.', 'मशीन {n} साइट {s} पर दर्ज है। अपने सुपरवाइज़र से इसे अपनी साइट पर जोड़ने को कहें, या साइट {s} का QR पोस्टर स्कैन करें।', '设备 {n} 登记在工地 {s}。请主管把它转到您的工地，或扫描工地 {s} 的二维码海报。'],
+    ['Cette étiquette n’est pas celle d’un engin de votre entreprise.', 'This label is not for a machine of your company.', 'यह लेबल आपकी कंपनी की किसी मशीन का नहीं है।', '此标签不属于贵公司的设备。'],
+    ['Engin pas trouvé.', 'Machine not found.', 'मशीन नहीं मिली।', '找不到设备。'],
+    ['Engin scanné : {n}', 'Scanned machine: {n}', 'स्कैन की गई मशीन: {n}', '已扫描设备：{n}'],
   ];
   const DICO = { en: {}, hi: {}, zh: {} };
   for (const [fr, en, hi, zh] of TEXTES) { DICO.en[fr] = en; DICO.hi[fr] = hi; DICO.zh[fr] = zh; }

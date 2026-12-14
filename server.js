@@ -140,6 +140,24 @@ if (!colonnesEnt.has('marque')) db.exec('ALTER TABLE entreprises ADD COLUMN marq
 // le volet Santé & sécurité de ces applications retrouve ainsi ses fiches Prestart.
 if (!colonnesEnt.has('forage_id')) db.exec('ALTER TABLE entreprises ADD COLUMN forage_id TEXT');
 if (!colonnesEnt.has('mine_id')) db.exec('ALTER TABLE entreprises ADD COLUMN mine_id TEXT');
+// Étiquette QR collée sur l'engin : son QR ouvre la fiche de cet engin (/?e=<code>) sur un téléphone déjà activé.
+// Code fixe et unique par engin ; il n'active pas de téléphone (seul le code du site le fait).
+const colonnesEngins = new Set(db.prepare('PRAGMA table_info(engins)').all().map((c) => c.name));
+if (!colonnesEngins.has('qr')) db.exec('ALTER TABLE engins ADD COLUMN qr TEXT');
+db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_engins_qr ON engins(qr)');
+const LETTRES_QR = 'abcdefghjkmnpqrstuvwxyz23456789'; // sans 0, o, 1, l, i
+const qrPris = db.prepare('SELECT 1 FROM engins WHERE qr = ?');
+function codeEngin() {
+  for (;;) {
+    let c = '';
+    for (let i = 0; i < 8; i += 1) c += LETTRES_QR[crypto.randomInt(LETTRES_QR.length)];
+    if (!qrPris.get(c)) return c;
+  }
+}
+{
+  const poserQr = db.prepare('UPDATE engins SET qr = ? WHERE id = ?');
+  for (const g of db.prepare('SELECT id FROM engins WHERE qr IS NULL').all()) poserQr.run(codeEngin(), g.id);
+}
 db.exec(`
   CREATE TABLE IF NOT EXISTS icones (
     entreprise_id  TEXT NOT NULL,
@@ -207,9 +225,10 @@ const sql = {
   engins: db.prepare("SELECT * FROM engins WHERE entreprise_id = ? ORDER BY actif DESC, CASE categorie WHEN 'lv' THEN 1 WHEN 'engin' THEN 2 ELSE 3 END, numero"),
   engin: db.prepare('SELECT * FROM engins WHERE id = ? AND entreprise_id = ?'),
   enginParNumero: db.prepare('SELECT * FROM engins WHERE entreprise_id = ? AND numero = ?'),
-  enginsTelephone: db.prepare(`SELECT numero, categorie, modele FROM engins WHERE entreprise_id = ? AND actif = 1
+  enginParQr: db.prepare('SELECT * FROM engins WHERE entreprise_id = ? AND qr = ?'),
+  enginsTelephone: db.prepare(`SELECT numero, categorie, modele, qr FROM engins WHERE entreprise_id = ? AND actif = 1
     AND (site_id IS NULL OR site_id = ?) ORDER BY categorie, numero`),
-  creerEngin: db.prepare('INSERT INTO engins (entreprise_id, site_id, numero, categorie, modele, actif, cree_le) VALUES (?, ?, ?, ?, ?, 1, ?)'),
+  creerEngin: db.prepare('INSERT INTO engins (entreprise_id, site_id, numero, categorie, modele, actif, cree_le, qr) VALUES (?, ?, ?, ?, ?, 1, ?, ?)'),
   majEngin: db.prepare('UPDATE engins SET site_id = ?, categorie = ?, modele = ?, actif = ? WHERE id = ? AND entreprise_id = ?'),
   nbEngins: db.prepare('SELECT COUNT(*) AS n FROM engins WHERE entreprise_id = ? AND actif = 1'),
   // téléphones
@@ -424,21 +443,39 @@ function lireLienImpression(t) {
 // pour le portail (console du propriétaire) ; l'espace chef les ouvre avec sa session.
 const lienQr = (site) => `${PRESTART_URL}/?site=${site.code}`;
 const signerAffiche = (charge) => crypto.createHmac('sha256', SECRET_IMPRESSION).update(`affiche:${charge}`).digest('base64url');
+const signerEtiquettes = (charge) => crypto.createHmac('sha256', SECRET_IMPRESSION).update(`etiquettes:${charge}`).digest('base64url');
+const chargeLien = (e) => Buffer.from(JSON.stringify({ e: e.id, x: Math.floor(Date.now() / 1000) + DUREE_LIEN_IMPRESSION })).toString('base64url');
 function lienAffiches(e) {
-  const charge = Buffer.from(JSON.stringify({ e: e.id, x: Math.floor(Date.now() / 1000) + DUREE_LIEN_IMPRESSION })).toString('base64url');
+  const charge = chargeLien(e);
   return `${PRESTART_URL}/affiche?t=${charge}.${signerAffiche(charge)}`;
 }
-function lireLienAffiches(t) {
+function lienEtiquettes(e) {
+  const charge = chargeLien(e);
+  return `${PRESTART_URL}/etiquettes?t=${charge}.${signerEtiquettes(charge)}`;
+}
+function lireLienSigne(t, signer, quoi) {
   const [charge, signature] = String(t || '').split('.');
-  if (!charge || !signature || !egal(signature, signerAffiche(charge))) throw new ErreurHttp(403, 'Lien d’affiche invalide');
+  if (!charge || !signature || !egal(signature, signer(charge))) throw new ErreurHttp(403, `Lien ${quoi} invalide`);
   let c;
-  try { c = JSON.parse(Buffer.from(charge, 'base64url').toString()); } catch { throw new ErreurHttp(403, 'Lien d’affiche invalide'); }
-  if (!c || typeof c.e !== 'string' || !(c.x > Date.now() / 1000)) throw new ErreurHttp(403, 'Lien d’affiche expiré : rouvrez-le depuis le portail');
+  try { c = JSON.parse(Buffer.from(charge, 'base64url').toString()); } catch { throw new ErreurHttp(403, `Lien ${quoi} invalide`); }
+  if (!c || typeof c.e !== 'string' || !(c.x > Date.now() / 1000)) throw new ErreurHttp(403, `Lien ${quoi} expiré : rouvrez-le depuis le portail`);
   return c;
 }
+const lireLienAffiches = (t) => lireLienSigne(t, signerAffiche, 'd’affiche');
+const lireLienEtiquettes = (t) => lireLienSigne(t, signerEtiquettes, 'd’étiquettes');
 function affiches(e, siteId = null) {
   const sites = sql.sites.all(e.id).filter((s) => s.actif && (siteId === null || s.id === siteId));
   return { entreprise: { nom: e.nom, logo: e.logo || null }, sites: sites.map((s) => ({ id: s.id, nom: s.nom, code: s.code, lien: lienQr(s) })) };
+}
+// Étiquettes QR des engins (planche A4 de 8 étiquettes de 105 × 74 mm), à coller dans la cabine : le QR ouvre
+// la fiche de l'engin, déjà choisi. Engins en service seulement ; session du chef ou lien signé pour le portail.
+const lienEngin = (g) => `${PRESTART_URL}/?e=${g.qr}`;
+function etiquettes(e, enginId = null) {
+  const sites = Object.fromEntries(sql.sites.all(e.id).map((s) => [s.id, s.nom]));
+  const engins = sql.engins.all(e.id).filter((g) => g.actif && g.qr && (enginId === null || g.id === enginId));
+  return { entreprise: { nom: e.nom, logo: e.logo || null },
+    engins: engins.map((g) => ({ id: g.id, numero: g.numero, categorie: g.categorie, modele: g.modele,
+      site: g.site_id ? sites[g.site_id] || '' : '', lien: lienEngin(g) })) };
 }
 const viergesImpression = (e) => Object.fromEntries(['lv', 'engin', 'foreuse'].map((type) =>
   [type, `${PRESTART_URL}/imprimer?vierge=${type}${e && e.marque ? `&m=${e.marque}` : ''}`]));
@@ -789,7 +826,7 @@ async function gestion(req, res, route, methode, e) {
     if (!CATEGORIES.includes(categorie)) throw new ErreurHttp(400, 'Type d’engin inconnu');
     const site = siteDe(e, b.site_id, false);
     verifierLimite(e, 'engins');
-    try { sql.creerEngin.run(e.id, site ? site.id : null, numero, categorie, texte(b.modele, 40), maintenantIso()); }
+    try { sql.creerEngin.run(e.id, site ? site.id : null, numero, categorie, texte(b.modele, 40), maintenantIso(), codeEngin()); }
     catch { throw new ErreurHttp(409, `L’engin ${numero} existe déjà`); }
     return envoyer(res, 201, parc(e));
   }
@@ -910,7 +947,9 @@ async function api(req, res, url) {
       const e = entrepriseLiee(Object.fromEntries(url.searchParams));
       if (!e) throw new ErreurHttp(404, 'Le Prestart numérique n’est pas activé pour cette entreprise');
       const sites = sql.sites.all(e.id).filter((x) => x.actif).map((x) => ({ nom: x.nom }));
-      return envoyer(res, 200, { tenant: e.id, sites, lien: sites.length ? lienAffiches(e) : null });
+      const engins = sql.engins.all(e.id).filter((g) => g.actif).length;
+      return envoyer(res, 200, { tenant: e.id, sites, lien: sites.length ? lienAffiches(e) : null,
+        engins, lien_etiquettes: engins ? lienEtiquettes(e) : null });
     }
     // Maintenance de la plateforme : tous les défauts à traiter (200 au plus), critiques d'abord.
     if (route === '/api/service/defauts' && methode === 'GET') {
@@ -966,6 +1005,12 @@ async function api(req, res, url) {
     if (!e) throw new ErreurHttp(404, 'Entreprise introuvable');
     return envoyer(res, 200, affiches(e));
   }
+  if (route === '/api/etiquettes' && methode === 'GET') {
+    const c = lireLienEtiquettes(url.searchParams.get('t'));
+    const e = sql.entreprise.get(c.e);
+    if (!e) throw new ErreurHttp(404, 'Entreprise introuvable');
+    return envoyer(res, 200, etiquettes(e));
+  }
   if (route === '/api/impression' && methode === 'GET') {
     const c = lireLienImpression(url.searchParams.get('t'));
     const e = sql.entreprise.get(c.e);
@@ -1013,6 +1058,16 @@ async function api(req, res, url) {
     const { e } = appareil(req, { bloquer: false });
     const nouvelles = enregistrerIcones(e, await lireCorps(req));
     return envoyer(res, nouvelles ? 201 : 200, { ok: true, entreprise: infosEntreprise(sql.entreprise.get(e.id)) });
+  }
+  // Étiquette d'un engin que le téléphone n'a pas dans sa liste : engin d'un autre site, retiré, ou d'une autre entreprise.
+  if (route === '/api/appareil/engin' && methode === 'GET') {
+    const { t, e } = appareil(req, { bloquer: false });
+    const code = String(url.searchParams.get('e') || '');
+    const g = /^[a-z0-9]{6,16}$/.test(code) ? sql.enginParQr.get(e.id, code) : null;
+    if (!g) throw new ErreurHttp(404, 'Cette étiquette ne correspond à aucun engin de votre entreprise', { code: 'inconnu' });
+    const site = g.site_id ? sql.site.get(g.site_id, e.id) : null;
+    return envoyer(res, 200, { numero: g.numero, categorie: g.categorie, modele: g.modele, actif: Boolean(g.actif),
+      site: site ? { nom: site.nom } : null, ici: Boolean(g.actif) && (!g.site_id || g.site_id === t.site_id) });
   }
   if (route === '/api/appareil/config' && methode === 'GET') {
     const { t, e, ab } = appareil(req, { bloquer: false });
@@ -1073,6 +1128,13 @@ async function api(req, res, url) {
       const site = url.searchParams.get('site');
       return envoyer(res, 200, affiches(e, site ? siteDe(e, site, true).id : null));
     }
+    if (route === '/api/superviseur/etiquettes' && lecture) {
+      const id = url.searchParams.get('engin');
+      if (id !== null && !/^\d{1,9}$/.test(id)) throw new ErreurHttp(400, 'Engin inconnu');
+      const j = etiquettes(e, id === null ? null : Number(id));
+      if (id !== null && !j.engins.length) throw new ErreurHttp(404, 'Engin introuvable ou retiré');
+      return envoyer(res, 200, j);
+    }
     if (route === '/api/superviseur/fiches' && lecture) {
       return envoyer(res, 200, { fiches: rechercher(url.searchParams, e.id) });
     }
@@ -1118,6 +1180,7 @@ function fichier(req, res, url) {
   if (chemin === '/superviseur' || chemin === '/superviseur/') chemin = '/superviseur.html';
   if (chemin === '/imprimer' || chemin === '/imprimer/') chemin = '/imprimer.html';
   if (chemin === '/affiche' || chemin === '/affiche/') chemin = '/affiche.html';
+  if (chemin === '/etiquettes' || chemin === '/etiquettes/') chemin = '/etiquettes.html';
   if (chemin === '/fiches.json') {
     return fs.readFile(FICHES_PATH, (err, data) => err
       ? envoyer(res, 500, { erreur: 'Fiches illisibles' })

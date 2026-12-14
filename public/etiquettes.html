@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Étiquettes QR des engins</title>
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="/etiquettes.css">
+</head>
+<body>
+<div class="barre-impression" id="barre">
+  <div class="infos">
+    <span id="info">Préparation des étiquettes…</span>
+    <span class="conseil">Planches A4 de 8 étiquettes autocollantes (105 × 74 mm). Pour l’extérieur : papier vinyle, ou plastifiez l’étiquette.</span>
+  </div>
+  <label>Exemplaires par engin
+    <select id="exemplaires"></select>
+  </label>
+  <label>Commencer à l’étiquette n°
+    <select id="depart"></select>
+  </label>
+  <button type="button" id="imprimer" disabled>Imprimer</button>
+</div>
+<main id="pages" aria-live="polite"></main>
+<script src="/icones.js"></script>
+<script src="/qr.js"></script>
+<script src="/etiquettes.js"></script>
+</body>
+</html>

@@ -330,6 +330,7 @@
     app.append(h('div', { class: 'porte' },
       L() ? L().selecteur(changerLangue, { grand: true }) : null,
       h('h1', { text: t('Activer ce téléphone') }),
+      !deja && scanEnAttente() ? h('p', { class: 'note-scan' }, t('Étiquette de l’engin lue. Activez d’abord ce téléphone avec le code du site (affiche QR du site, ou code donné par votre chef) : la fiche de l’engin s’ouvrira ensuite.')) : null,
       deja ? h('p', { class: 'note-brouillon' }, t('Ce téléphone est déjà activé pour {e} ({s}). Activez-le ici pour le passer sur ce site.', deja), ' ',
         h('button', { class: 'btn petit', type: 'button', onclick: () => { oublierQr(); suite(); } }, t('Garder l’activation actuelle'))) : null,
       h('p', { text: t(depuisQr ? 'Code du site lu sur l’affiche. Il n’est demandé qu’une fois sur ce téléphone.'
@@ -341,6 +342,56 @@
       h('p', { class: 'aide' }, t('Chaque téléphone activé compte dans l’abonnement de l’entreprise.')),
       h('p', { class: 'aide' }, `${t('Vous êtes chef ?')} `, h('a', { href: '/superviseur' }, t('Espace chef')))));
     (depuisQr ? nom : code).focus();
+  }
+
+  // ---------------------------------------------------------------- étiquette QR collée sur l'engin
+  // Elle ouvre l'appli avec /?e=<code> : la fiche de cet engin s'ouvre, l'engin déjà choisi, même hors connexion
+  // (les codes viennent avec la liste des engins du téléphone). Téléphone pas encore activé : le scan est gardé
+  // 30 minutes, le temps d'activer le téléphone avec le code du site ; la fiche de l'engin s'ouvre ensuite.
+  const codeEnginQr = () => { try { const c = new URLSearchParams(location.search).get('e') || ''; return /^[a-z0-9]{6,16}$/.test(c) ? c : ''; } catch { return ''; } };
+  const scanEnAttente = () => { const s = stock.lire('engin-scanne', null); return s && s.code && Date.now() - (s.le || 0) < 30 * 60_000 ? s : null; };
+  const enginDuCode = (code) => ((reglages() || {}).engins || []).find((g) => g.qr === code && FICHES[g.categorie]);
+
+  function ouvrirEngin(g) {
+    if (stock.lire('mode-simple', false) && self.PrestartSimple) self.PrestartSimple.ouvrir(g.categorie, { engin: g.numero });
+    else ouvrirFiche(g.categorie, { engin: g.numero });
+  }
+
+  // Vrai si l'étiquette scannée a ouvert un écran (la fiche de l'engin, ou l'explication s'il n'est pas sur ce téléphone).
+  function ouvrirEnginScanne() {
+    const s = scanEnAttente();
+    stock.effacer('engin-scanne');
+    if (!s || abonnement().etat === 'bloque') return false;
+    const g = enginDuCode(s.code);
+    if (g) ouvrirEngin(g); else enginIntrouvable(s.code);
+    return true;
+  }
+
+  async function enginIntrouvable(code) {
+    rafraichir = () => enginIntrouvable(code);
+    window.scrollTo(0, 0);
+    app.replaceChildren();
+    const texte = h('p', { role: 'status' }, t('Recherche de l’engin…'));
+    app.append(h('div', { class: 'porte' }, h('h1', { text: t('Engin pas trouvé sur ce téléphone') }), texte,
+      h('button', { class: 'btn noir', type: 'button', onclick: accueil }, t('Choisir l’engin dans la liste'))));
+    if (!navigator.onLine) {
+      texte.textContent = t('Cet engin n’est pas dans la liste de ce téléphone. Avec du réseau, la liste se met à jour : scannez de nouveau l’étiquette, ou choisissez l’engin dans la liste.');
+      return;
+    }
+    try {
+      const r = await fetch(`/api/appareil/engin?e=${encodeURIComponent(code)}`, { cache: 'no-store', headers: { 'X-Appareil': jeton() } });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.ici) { // liste du téléphone pas encore à jour
+        await chargerReglages();
+        const g = enginDuCode(code);
+        if (g) { ouvrirEngin(g); return; }
+      }
+      if (r.ok && !j.actif) texte.textContent = t('L’engin {n} est retiré du service : prévenez votre chef.', { n: j.numero });
+      else if (r.ok && j.site) {
+        texte.textContent = t('L’engin {n} est enregistré sur le site {s}. Demandez à votre chef de le rattacher à votre site, ou scannez l’affiche QR du site {s}.', { n: j.numero, s: j.site.nom });
+      } else if (r.status === 404) texte.textContent = t('Cette étiquette n’est pas celle d’un engin de votre entreprise.');
+      else texte.textContent = tServeur(j.erreur) || t('Engin pas trouvé.');
+    } catch { texte.textContent = t('Pas de réseau : réessayez.'); }
   }
 
   // Changement de langue : les fiches et l'écran en cours sont réaffichés dans la nouvelle langue.
@@ -495,11 +546,19 @@
     return champs;
   }
 
-  function ouvrirFiche(type) {
+  // engin : numéro lu sur l'étiquette QR de l'engin (déjà choisi dans la fiche)
+  function ouvrirFiche(type, { engin = '' } = {}) {
     const f = FICHES[type];
-    const brouillon = stock.lire(`brouillon-${type}`, null);
+    const cleEngin = (f.fields.find((c) => c.role === 'equipement') || {}).key;
+    let brouillon = stock.lire(`brouillon-${type}`, null);
+    // étiquette d'un autre engin que celui du brouillon : fiche neuve pour l'engin scanné
+    if (engin && brouillon && brouillon.champs && brouillon.champs[cleEngin] && brouillon.champs[cleEngin] !== engin) {
+      stock.effacer(`brouillon-${type}`);
+      brouillon = null;
+    }
     const etat = brouillon && brouillon.type === type ? brouillon
       : { id: uuid(), type, champs: valeursParDefaut(f), reponses: {}, defauts: {}, photos: {}, commentaire: '', signature: '' };
+    if (engin && cleEngin) { etat.champs[cleEngin] = engin; etat.scan = engin; }
     let minuterie = null;
     const sauver = () => { clearTimeout(minuterie); minuterie = setTimeout(() => stock.ecrire(`brouillon-${type}`, etat), 300); };
     rafraichir = () => { clearTimeout(minuterie); stock.ecrire(`brouillon-${type}`, etat); ouvrirFiche(type); };
@@ -536,7 +595,10 @@
     app.append(form);
     if (brouillon) {
       form.append(h('div', { class: 'note-brouillon' }, `${t('Brouillon repris.')} `,
-        h('button', { class: 'btn petit', type: 'button', onclick: () => { stock.effacer(`brouillon-${type}`); ouvrirFiche(type); } }, t('Recommencer à zéro'))));
+        h('button', { class: 'btn petit', type: 'button', onclick: () => { stock.effacer(`brouillon-${type}`); ouvrirFiche(type, { engin: etat.scan || '' }); } }, t('Recommencer à zéro'))));
+    }
+    if (etat.scan && etat.champs[cleEngin] === etat.scan) {
+      form.append(h('div', { class: 'note-scan', role: 'status' }, t('Engin scanné : {n}', { n: etat.scan })));
     }
 
     // Informations
@@ -550,6 +612,8 @@
         const liste = enginsDe(f.id);
         saisie = h('select', { id, onchange: (e) => {
           etat.champs[c.key] = e.target.value;
+          const note = $('.note-scan', form);
+          if (note) note.hidden = e.target.value !== etat.scan;
           appliquerModele(liste.find((g) => g.numero === e.target.value));
           blocsChamps[c.key].classList.remove('invalide');
           sauver();
@@ -599,6 +663,8 @@
         blocsChamps[c.key].classList.remove('invalide');
       }
     }
+
+    if (engin) { appliquerModele(enginsDe(f.id).find((g) => g.numero === engin)); sauver(); }
 
     // Rubriques et points
     for (const s of f.sections) {
@@ -795,7 +861,9 @@
     majMarque();
     await chargerReglages();
     if (await majAttente()) demanderEnvoiArrierePlan();
-    const suite = () => { accueil(); synchroniser(); };
+    const scan = codeEnginQr();
+    if (scan) { stock.ecrire('engin-scanne', { code: scan, le: Date.now() }); if (!codeQr()) oublierQr(); }
+    const suite = () => { if (!ouvrirEnginScanne()) accueil(); synchroniser(); };
     const r = reglages();
     if (!jeton()) porteActivation(suite);
     else if (codeQr()) porteActivation(suite, '', { deja: { e: r && r.entreprise ? r.entreprise.nom : '', s: r && r.site ? r.site.nom : '' } });

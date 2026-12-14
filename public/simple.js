@@ -150,13 +150,35 @@
     return liste;
   }
 
-  function ouvrir(type) {
+  const cleEngin = (f) => (f.fields.find((c) => c.role === 'equipement') || {}).key;
+  // L'engin choisi remplit aussi le type d'engin (pelle, tombereau…) quand son modèle en est un.
+  function poserEngin(f, etat, g) {
+    etat.champs[cleEngin(f)] = g.numero;
+    etat.auto = {};
+    for (const x of f.fields) {
+      if (x.type === 'choice' && x.key !== 'shift' && g.modele && x.options.includes(g.modele)) {
+        etat.champs[x.key] = g.modele;
+        etat.auto[x.key] = true;
+      }
+    }
+  }
+  const enginScanne = (f, etat) => Boolean(etat.scan) && etat.champs[cleEngin(f)] === etat.scan;
+
+  // engin : numéro lu sur l'étiquette QR de l'engin ; l'écran du choix de l'engin est alors sauté.
+  function ouvrir(type, { engin = '' } = {}) {
     const { stock, uuid, valeursParDefaut } = P();
     const f = P().fiches && P().fiches[type];
     if (!f) return;
-    const brouillon = stock.lire(`brouillon-${type}`, null);
+    let brouillon = stock.lire(`brouillon-${type}`, null);
+    if (engin && brouillon && brouillon.champs && brouillon.champs[cleEngin(f)] && brouillon.champs[cleEngin(f)] !== engin) {
+      stock.effacer(`brouillon-${type}`);
+      brouillon = null;
+    }
     const etat = brouillon && brouillon.type === type ? brouillon
       : { id: uuid(), type, champs: valeursParDefaut(f), reponses: {}, defauts: {}, photos: {}, commentaire: '', signature: '' };
+    const g = engin ? P().enginsDe(f.id).find((x) => x.numero === engin) : null;
+    if (g) { poserEngin(f, etat, g); etat.scan = g.numero; stock.ecrire(`brouillon-${type}`, etat); }
+    else if (!engin) delete etat.scan; // ouverte depuis l'accueil : l'écran du choix de l'engin revient
     etat.photos ||= {};
     etat.pas = Number.isInteger(etat.pas) ? etat.pas : 0;
     const cleOp = (f.fields.find((c) => c.role === 'operateur') || {}).key;
@@ -175,7 +197,8 @@
     };
     if (!ctx.liste[ctx.etat.pas]) ctx.etat.pas = 0;
     let e = ctx.liste[ctx.etat.pas];
-    while (e.type === 'choix' && ctx.etat.auto && ctx.etat.auto[e.champ.key] && ctx.etat.champs[e.champ.key]) {
+    while ((e.type === 'choix' && ctx.etat.auto && ctx.etat.auto[e.champ.key] && ctx.etat.champs[e.champ.key])
+      || (e.type === 'engin' && enginScanne(ctx.f, ctx.etat))) {
       const pas = ctx.etat.pas + (ctx.sens || 1);
       if (!ctx.liste[pas]) break;
       ctx.etat.pas = pas;
@@ -251,7 +274,10 @@
       bouton.lastChild.textContent = t('VALIDER'); autre.hidden = true; titre.hidden = true;
     } }, t('Ce n’est pas moi')) : null;
     champ.addEventListener('keydown', (e) => { if (e.key === 'Enter') valider(); });
+    const scanne = enginScanne(f, etat) ? h('div', { class: 's-carte ligne s-scanne' }, h('span', { class: 's-image machine', svg: machine(f.machine) }),
+      h('span', { class: 's-numero', text: etat.scan })) : null;
     ecran(ctx, nom ? [`${t('Bonjour {n}.', { n: nom })} ${phrase('qui-connu')}`, 'qui-connu'] : [phrase('qui-inconnu'), 'qui-inconnu'], h('div', { class: 's-colonne' },
+      scanne,
       h('div', { class: 's-carte' }, h('span', { class: 's-image petit', svg: icone('personne') }), titre),
       zoneSaisie, bouton, autre));
   }
@@ -270,14 +296,7 @@
       return;
     }
     const choisir = une((g) => {
-      etat.champs[c.key] = g.numero;
-      etat.auto = {};
-      for (const x of f.fields) {
-        if (x.type === 'choice' && x.key !== 'shift' && g.modele && x.options.includes(g.modele)) {
-          etat.champs[x.key] = g.modele;
-          etat.auto[x.key] = true;
-        }
-      }
+      poserEngin(f, etat, g);
       setTimeout(() => suivant(ctx), 200);
     });
     const grille = h('div', { class: 's-engins' }, liste.map((g) => {

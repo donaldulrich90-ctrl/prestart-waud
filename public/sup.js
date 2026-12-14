@@ -130,17 +130,19 @@
     const corps = h('tbody', {}, PARC.engins.map((g) => h('tr', { class: g.actif ? '' : 'inactif' },
       h('td', {}, h('strong', { text: g.numero })), h('td', { text: CATEG[g.categorie] || g.categorie }), h('td', { text: g.modele || '—' }),
       h('td', { text: g.site_id ? nomSite(g.site_id) : 'Tous' }),
+      h('td', {}, g.actif ? h('a', { class: 'btn petit', href: `/etiquettes?engin=${g.id}`, target: '_blank', rel: 'noopener' }, '🖨 Étiquette QR') : '—'),
       h('td', {}, estAdmin() ? h('button', { class: 'btn petit', type: 'button',
         onclick: () => action(() => envoyerJson(`/api/superviseur/engins/${g.id}`, { actif: !g.actif }), err) }, g.actif ? 'Retirer' : 'Remettre') : (g.actif ? 'Actif' : 'Retiré')))));
     zone.replaceChildren(h('section', { class: 'bloc' }, h('h2', { text: 'Engins' }),
       compteur('engins', 'engins'),
-      h('p', { class: 'aide', text: 'Les opérateurs choisissent leur engin dans cette liste. Un engin retiré libère une place du forfait ; ses anciennes fiches sont gardées.' }),
+      h('p', { class: 'aide', text: 'Les opérateurs choisissent leur engin dans cette liste, ou scannent l’étiquette QR collée sur l’engin : sa fiche s’ouvre, l’engin déjà choisi (le téléphone doit être activé). Collez l’étiquette dans la cabine, à l’abri de la poussière et du soleil. Un engin retiré libère une place du forfait ; ses anciennes fiches sont gardées.' }),
+      PARC.engins.some((g) => g.actif) ? h('p', {}, h('a', { class: 'btn petit', href: '/etiquettes', target: '_blank', rel: 'noopener' }, '🖨 Imprimer les étiquettes QR de tous les engins')) : null,
       estAdmin() ? h('div', { class: 'filtres' },
         h('label', {}, 'Numéro', numero), h('label', {}, 'Type', categorie), h('label', {}, 'Modèle (facultatif)', modele, liste),
         h('label', {}, 'Site', site), h('button', { class: 'btn petit noir', type: 'button', onclick: ajouter }, 'Ajouter l’engin')) : messageAdmin(),
       err,
       PARC.engins.length ? h('div', { class: 'scroll' }, h('table', { class: 'hist' },
-        h('thead', {}, h('tr', {}, ['Numéro', 'Type', 'Modèle', 'Site', ''].map((t) => h('th', { scope: 'col', text: t })))), corps))
+        h('thead', {}, h('tr', {}, ['Numéro', 'Type', 'Modèle', 'Site', 'Étiquette', ''].map((t) => h('th', { scope: 'col', text: t })))), corps))
         : h('p', { class: 'vide', text: 'Aucun engin enregistré.' })));
   }
 

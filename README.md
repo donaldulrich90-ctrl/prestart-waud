@@ -21,6 +21,11 @@ Son abonnement (nombre d’engins, de téléphones et de sites, date de fin) se 
   avant. Après une modification de l’appli ou des fiches : `node outils/verifier-langues.js`.
 - Choisir la fiche (LV, engin lourd ou foreuse), puis l’engin dans la liste enregistrée par le chef
   (date, heure et shift sont préremplis ; le type d’engin vient de la liste).
+- **Ou scanner l’étiquette QR collée sur l’engin** : la fiche de cet engin s’ouvre, l’engin déjà choisi (en mode
+  images et voix, l’écran du choix de l’engin est sauté), même hors connexion. Le téléphone doit être activé :
+  sinon l’appli demande d’abord le code du site, puis ouvre la fiche de l’engin (le scan est gardé 30 minutes).
+  Engin d’un autre site, retiré du service ou d’une autre entreprise : l’appli le dit. L’étiquette n’active pas
+  un téléphone : seul le code du site le fait.
 - Pour chaque point : ✓, ✗ ou SO. Si ✗, décrire le défaut et/ou le prendre en photo (facultatif). Les points ★ sont critiques.
 - Signer avec le doigt, puis valider. Le résultat s’affiche aussitôt :
   - **Apte** : tout est ✓ ou SO, démarrage autorisé ;
@@ -61,6 +66,11 @@ Son abonnement (nombre d’engins, de téléphones et de sites, date de fin) se 
 - **Affiche QR du site** (onglet Sites, adresse `/affiche`) : A4 au logo de l’entreprise, grand QR code, code du site
   en clair et consignes en français, anglais, hindi et chinois, à coller au bureau ou à l’entrée du site. Après « Nouveau
   code », réimprimer l’affiche (l’ancienne ne marche plus).
+- **Étiquettes QR des engins** (onglet Engins, adresse `/etiquettes`) : planches A4 de 8 étiquettes autocollantes de
+  105 × 74 mm, au logo de l’entreprise, avec le numéro de l’engin en grand, son type, son QR code et la consigne en
+  français, anglais, hindi et chinois. Tous les engins en service ou un seul ; plusieurs exemplaires par engin ;
+  départ à n’importe quelle étiquette d’une planche entamée. À coller dans la cabine ; dehors, papier vinyle ou
+  étiquette plastifiée. Le code d’un engin ne change jamais : l’étiquette reste bonne tant que l’engin est en service.
 - **Abonnement** : état, date de fin, et utilisation du forfait (par exemple « 12 / 20 engins »).
 
 **Impression (fiche papier)** — adresse `/imprimer`
@@ -90,7 +100,7 @@ Le portail est la seule source des abonnements. Il appelle le Prestart avec l’
 | `GET /api/service/usage?tenant=` | engins, téléphones, sites utilisés, fiches du mois, limites, état de l’abonnement |
 | `GET /api/service/metrics?tenant=&start=&end=` | nombre de fiches, aptes, réserves, inaptes, défauts ouverts |
 | `GET /api/service/hse?forage=` ou `?mine=` ou `?tenant=` | volet Santé & sécurité : fiches du jour, défauts à traiter, fiches des 7 derniers jours (`jours=` jusqu’à 31) avec leur lien d’impression (valable 12 h), fiches vierges. 404 `code: absent` (avec les fiches vierges) si l’entreprise n’a pas le Prestart |
-| `GET /api/service/affiches?tenant=` (ou `forage=`, `mine=`) | sites ouverts et lien signé (12 h) vers leurs affiches QR, pour la fiche client du portail |
+| `GET /api/service/affiches?tenant=` (ou `forage=`, `mine=`) | sites ouverts et lien signé (12 h) vers leurs affiches QR ; nombre d’engins en service (`engins`) et lien signé (12 h) vers leurs étiquettes QR (`lien_etiquettes`), pour la fiche client du portail |
 | `GET /api/service/defauts?forage=` ou `?mine=` ou `?tenant=` | maintenance de la plateforme : tous les défauts à traiter (200 au plus, critiques d’abord) avec l’engin enregistré, le site, la prise en charge et le lien d’impression |
 | `POST /api/service/fiches/<id>/pec` | la maintenance de la plateforme prend le défaut en charge : `{forage|mine|tenant, par, note}` (intervention planifiée, panne confirmée). Visible dans l’espace chef |
 | `POST /api/service/fiches/<id>/traiter` | la maintenance a réparé : `{forage|mine|tenant, par, note}`. Le défaut sort des « défauts à traiter » |
@@ -195,6 +205,9 @@ Ne changez pas l’`id` d’un point déjà utilisé : les anciennes fiches y fo
 - Téléphones : `POST /api/appareil/activer` (code du site) donne un jeton secret, gardé sur le téléphone et envoyé
   dans l’en-tête `X-Appareil` ; le serveur n’en garde que l’empreinte. `GET /api/appareil/config` : logo, site,
   engins, abonnement. `POST /api/prestarts` : envoi d’une fiche ; renvoyer la même fiche ne crée pas de doublon.
+- Étiquettes des engins : chaque engin a un code fixe de 8 caractères (`engins.qr`) ; son QR ouvre `/?e=<code>`.
+  La liste des engins du téléphone porte ces codes, d’où l’ouverture hors connexion. `GET /api/appareil/engin?e=`
+  explique un engin absent de la liste (autre site, retiré) ; il ne renseigne que sur l’entreprise du téléphone.
 - Le serveur recalcule lui-même le statut (Apte / Sous réserve / Inapte), refuse une fiche incomplète ou pour
   un engin que l’entreprise n’a pas enregistré.
 - Photos : réduites sur le téléphone (1024 px, JPEG), seulement pour les points ✗, au plus 12 par fiche.
