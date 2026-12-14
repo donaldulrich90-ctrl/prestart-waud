@@ -46,7 +46,8 @@ Son abonnement (nombre d’engins, de téléphones et de sites, date de fin) se 
 - Après « PAS BON » : une photo du problème remplace le texte.
 - Résultat en plein écran, en couleur et à voix haute : vert « Tu peux démarrer », orange « Appelle ton chef »,
   rouge « Ne démarre pas, appelle la maintenance ». Signature au doigt, puis ENVOYER.
-- La voix est celle du téléphone, en français. Pour une autre langue, voir « Voix en mooré, dioula… » plus bas.
+- La voix est celle du téléphone, dans la langue de l’appli (français, anglais, hindi ou chinois). Pour le mooré,
+  le dioula…, voir « Voix en mooré, dioula… » plus bas.
 
 **Espace chef (ordinateur ou téléphone)** — adresse `/superviseur`, ouverte **depuis le portail GOOD ENGINEERS**
 (connexion unique : pas de mot de passe propre au Prestart).
@@ -157,7 +158,7 @@ Sauvegardez le volume `/data` régulièrement (sauvegarde de volume Coolify ou c
 
 ## Voix en mooré, dioula…
 
-La voix du téléphone ne parle que les langues installées (le français, pas le mooré). Pour une autre langue,
+La voix du téléphone ne parle que les langues installées (le français ou l’anglais, pas le mooré). Pour une autre langue,
 on enregistre les phrases une fois :
 
 1. Ouvrir `textes-a-enregistrer.csv` (dans Excel) : une ligne par phrase, avec le nom du fichier à créer.
@@ -167,7 +168,7 @@ on enregistre les phrases une fois :
    `{"moore": "mooré", "dioula": "dioula"}`), redéployer.
 
 Un menu « Voix en mooré » apparaît alors à l’accueil du mode images et voix. Une phrase sans enregistrement
-est lue en français. Les enregistrements restent sur le téléphone après leur première lecture avec réseau.
+est lue par la voix du téléphone, dans la langue de l’appli. Les enregistrements restent sur le téléphone après leur première lecture avec réseau.
 Si vous modifiez les fiches, refaites la liste : `node outils/textes-voix.js > textes-a-enregistrer.csv`.
 
 ## Modifier les fiches
