@@ -7,6 +7,8 @@
   const app = document.querySelector('#app');
   const P = () => self.Prestart;
   const h = (...a) => P().h(...a);
+  const L = () => self.PrestartLangue;
+  const t = (s, v) => (L() ? L().t(s, v) : s);
   const dessin = (cle) => (self.ICONS || {})[cle] || '';
   const machine = (cle) => (self.MACHINES || {})[cle] || '';
 
@@ -64,12 +66,15 @@
     'garde-RESERVE': 'Merci. La fiche partira quand le réseau revient. Appelle ton chef avant de démarrer.',
     'garde-INAPTE': 'Merci. La fiche partira quand le réseau revient. Ne démarre pas. Appelle la maintenance.',
   };
-  const consignePoint = (it) => `${it.crit ? 'Attention, point important. ' : ''}${it.title}.${it.sub ? ` ${it.sub}.` : ''} ${it.options ? 'Montre le niveau.' : 'C’est bon ?'}`;
+  // Phrase dans la langue de l'appli (les enregistrements audio/<langue>/<clé>.mp3 gardent la même clé)
+  const phrase = (cle) => t(PHRASES[cle]);
+  const consignePoint = (it) => `${it.crit ? `${t('Attention, point important.')} ` : ''}${it.title}.${it.sub ? ` ${it.sub}.` : ''} ${t(it.options ? 'Montre le niveau.' : 'C’est bon ?')}`;
   const RESULTATS = {
     APTE: ['C’est bon. Tu peux démarrer.', 'bon'],
     RESERVE: ['Appelle ton chef avant de démarrer.', 'attention'],
     INAPTE: ['Ne démarre pas. Appelle la maintenance.', 'stop'],
   };
+  const resultat = (statut) => [t(RESULTATS[statut][0]), RESULTATS[statut][1]];
 
   // ---------------------------------------------------------------- voix
   const voix = {
@@ -80,7 +85,7 @@
       try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch { /* rien */ }
       if (this.audio) { this.audio.pause(); this.audio = null; }
     },
-    // texte : lu par la voix du téléphone (français) ; cle : enregistrement dans la langue choisie, s'il existe
+    // texte : lu par la voix du téléphone dans la langue de l'appli ; cle : enregistrement dans la langue choisie, s'il existe
     dire(texte, cle) {
       if (!this.actif() || !texte) return;
       this.stop();
@@ -97,10 +102,12 @@
       try {
         if (!('speechSynthesis' in window)) return;
         const u = new SpeechSynthesisUtterance(texte);
-        u.lang = 'fr-FR';
+        const lang = L() ? L().voix() : 'fr-FR';
+        u.lang = lang;
         u.rate = 0.9;
-        const fr = speechSynthesis.getVoices().find((v) => /^fr/i.test(v.lang));
-        if (fr) u.voice = fr;
+        const prefixe = lang.slice(0, 2).toLowerCase();
+        const v = speechSynthesis.getVoices().find((x) => String(x.lang).toLowerCase().replace('_', '-').startsWith(prefixe));
+        if (v) u.voice = v;
         speechSynthesis.speak(u);
       } catch { /* pas de voix sur ce téléphone */ }
     },
@@ -116,16 +123,16 @@
 
   function choixLangue() {
     const { stock } = P();
-    const sel = h('select', { class: 'langue', 'aria-label': 'Langue de la voix', hidden: true }, h('option', { value: 'fr' }, 'Voix en français'));
+    const sel = h('select', { class: 'langue', 'aria-label': t('Langue de la voix'), hidden: true }, h('option', { value: 'fr' }, t('Voix de l’appli')));
     const remplir = (liste) => {
       for (const [code, nom] of Object.entries(liste && typeof liste === 'object' ? liste : {})) {
-        if (/^[a-z]{2,12}$/.test(code) && code !== 'fr' && typeof nom === 'string') sel.append(h('option', { value: code }, `Voix en ${nom}`));
+        if (/^[a-z]{2,12}$/.test(code) && code !== 'fr' && typeof nom === 'string') sel.append(h('option', { value: code }, t('Voix en {n}', { n: nom })));
       }
       sel.value = voix.langue();
       if (!sel.value) sel.value = 'fr';
       sel.hidden = sel.options.length < 2;
     };
-    sel.addEventListener('change', () => { stock.ecrire('langue-voix', sel.value); voix.dire(PHRASES.accueil, 'accueil'); });
+    sel.addEventListener('change', () => { stock.ecrire('langue-voix', sel.value); voix.dire(phrase('accueil'), 'accueil'); });
     chargerLangues().then(remplir);
     return sel;
   }
@@ -160,6 +167,12 @@
   }
 
   function afficher(ctx) {
+    // changement de langue : l'écran en cours est réaffiché avec la fiche traduite
+    P().rafraichir = () => {
+      const f = P().fiches && P().fiches[ctx.f.id];
+      if (f) { ctx.f = f; ctx.liste = etapes(f); }
+      afficher(ctx);
+    };
     if (!ctx.liste[ctx.etat.pas]) ctx.etat.pas = 0;
     let e = ctx.liste[ctx.etat.pas];
     while (e.type === 'choix' && ctx.etat.auto && ctx.etat.auto[e.champ.key] && ctx.etat.champs[e.champ.key]) {
@@ -184,12 +197,12 @@
     window.scrollTo(0, 0);
     const [texte, cle] = parole;
     const part = Math.round((100 * ctx.etat.pas) / (ctx.liste.length - 1));
-    const bVoix = h('button', { class: 's-rond', type: 'button', 'aria-label': 'Écouter la consigne', svg: icone(voix.actif() ? 'voix' : 'muet'),
+    const bVoix = h('button', { class: 's-rond', type: 'button', 'aria-label': t('Écouter la consigne'), svg: icone(voix.actif() ? 'voix' : 'muet'),
       onclick: () => { if (!voix.actif()) { P().stock.ecrire('voix', true); bVoix.innerHTML = icone('voix'); } voix.dire(texte, cle); } });
     const barre = sansBarre ? null : h('div', { class: 's-barre' },
-      h('button', { class: 's-rond', type: 'button', 'aria-label': 'Quitter (la fiche est gardée)', svg: icone('fermer'), onclick: () => quitter(ctx) }),
-      h('button', { class: 's-rond', type: 'button', 'aria-label': 'Revenir en arrière', svg: icone('retour'), onclick: () => precedent(ctx) }),
-      h('div', { class: 's-progres', role: 'progressbar', 'aria-label': 'Avancement', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(part) },
+      h('button', { class: 's-rond', type: 'button', 'aria-label': t('Quitter (la fiche est gardée)'), svg: icone('fermer'), onclick: () => quitter(ctx) }),
+      h('button', { class: 's-rond', type: 'button', 'aria-label': t('Revenir en arrière'), svg: icone('retour'), onclick: () => precedent(ctx) }),
+      h('div', { class: 's-progres', role: 'progressbar', 'aria-label': t('Avancement'), 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(part) },
         h('i', { style: `width:${part}%` })),
       bVoix);
     app.replaceChildren(h('div', { class: 's-ecran', style: `--acc:${ctx.f.accent};--tint:${ctx.f.tint}` }, barre, contenu));
@@ -206,9 +219,9 @@
     k.mettre = (x) => { k.v = String(x).slice(0, max); k.affichage.textContent = k.v || '—'; k.siChange(k.v); };
     k.touches = h('div', { class: 's-clavier' },
       [...'123456789'].map((t) => h('button', { type: 'button', onclick: () => k.mettre(k.v + t) }, t)),
-      autre ? h('button', { type: 'button', 'aria-label': autre === ',' ? 'Virgule' : 'Tiret', onclick: () => k.mettre(k.v + autre) }, autre) : h('span'),
+      autre ? h('button', { type: 'button', 'aria-label': t(autre === ',' ? 'Virgule' : 'Tiret'), onclick: () => k.mettre(k.v + autre) }, autre) : h('span'),
       h('button', { type: 'button', onclick: () => k.mettre(`${k.v}0`) }, '0'),
-      h('button', { type: 'button', 'aria-label': 'Effacer le dernier signe', svg: icone('effacer'), onclick: () => k.mettre(k.v.slice(0, -1)) }));
+      h('button', { type: 'button', 'aria-label': t('Effacer le dernier signe'), svg: icone('effacer'), onclick: () => k.mettre(k.v.slice(0, -1)) }));
     k.rangee = raccourcis.length ? h('div', { class: 's-recents' },
       raccourcis.map(([texte, valeur, cls]) => h('button', { type: 'button', class: cls || null, onclick: () => k.mettre(valeur) }, texte))) : null;
     k.affichage.textContent = k.v || '—';
@@ -220,25 +233,25 @@
     const { f, etat } = ctx;
     const role = f.fields.find((c) => c.role === 'operateur');
     const nom = etat.champs[role.key] || '';
-    const champ = h('input', { class: 's-saisie', type: 'text', maxlength: '80', autocomplete: 'off', 'aria-label': 'Nom et prénom de l’opérateur', placeholder: 'Nom et prénom' });
+    const champ = h('input', { class: 's-saisie', type: 'text', maxlength: '80', autocomplete: 'off', 'aria-label': t('Nom et prénom de l’opérateur'), placeholder: t('Nom et prénom') });
     champ.value = nom;
     const zoneSaisie = h('div', { class: 's-colonne', hidden: Boolean(nom) },
-      h('div', { class: 's-aide', text: 'À écrire une seule fois sur ce téléphone (le chef peut aider).' }), champ);
+      h('div', { class: 's-aide', text: t('À écrire une seule fois sur ce téléphone (le chef peut aider).') }), champ);
     const valider = () => {
       const v = champ.value.trim();
-      if (!v) { zoneSaisie.hidden = false; champ.focus(); voix.dire(PHRASES['nom-dabord'], 'nom-dabord'); return; }
+      if (!v) { zoneSaisie.hidden = false; champ.focus(); voix.dire(phrase('nom-dabord'), 'nom-dabord'); return; }
       etat.champs[role.key] = v;
       P().stock.ecrire('operateur-telephone', v);
       suivant(ctx);
     };
-    const bouton = grandBouton('vert', 'bon', nom ? 'C’EST MOI' : 'VALIDER', valider);
+    const bouton = grandBouton('vert', 'bon', t(nom ? 'C’EST MOI' : 'VALIDER'), valider);
     const titre = nom ? h('div', { class: 's-titre', text: nom }) : null;
     const autre = nom ? h('button', { class: 'btn petit', type: 'button', onclick: () => {
       zoneSaisie.hidden = false; champ.value = ''; champ.focus();
-      bouton.lastChild.textContent = 'VALIDER'; autre.hidden = true; titre.hidden = true;
-    } }, 'Ce n’est pas moi') : null;
+      bouton.lastChild.textContent = t('VALIDER'); autre.hidden = true; titre.hidden = true;
+    } }, t('Ce n’est pas moi')) : null;
     champ.addEventListener('keydown', (e) => { if (e.key === 'Enter') valider(); });
-    ecran(ctx, nom ? [`Bonjour ${nom}. ${PHRASES['qui-connu']}`, 'qui-connu'] : [PHRASES['qui-inconnu'], 'qui-inconnu'], h('div', { class: 's-colonne' },
+    ecran(ctx, nom ? [`${t('Bonjour {n}.', { n: nom })} ${phrase('qui-connu')}`, 'qui-connu'] : [phrase('qui-inconnu'), 'qui-inconnu'], h('div', { class: 's-colonne' },
       h('div', { class: 's-carte' }, h('span', { class: 's-image petit', svg: icone('personne') }), titre),
       zoneSaisie, bouton, autre));
   }
@@ -249,11 +262,11 @@
     const c = f.fields.find((x) => x.role === 'equipement');
     const liste = P().enginsDe(f.id);
     if (!liste.length) {
-      ecran(ctx, [PHRASES['engins-vides'], 'engins-vides'], h('div', { class: 's-colonne' },
+      ecran(ctx, [phrase('engins-vides'), 'engins-vides'], h('div', { class: 's-colonne' },
         h('div', { class: 's-carte' }, h('span', { class: 's-image machine', svg: machine(f.machine) }),
-          h('div', { class: 's-titre', text: 'Aucun engin' }),
-          h('div', { class: 's-sous', text: 'Le chef doit enregistrer ses engins dans l’espace chef.' })),
-        grandBouton('noir', 'fermer', 'QUITTER', () => quitter(ctx))));
+          h('div', { class: 's-titre', text: t('Aucun engin') }),
+          h('div', { class: 's-sous', text: t('Le chef doit enregistrer ses engins dans l’espace chef.') })),
+        grandBouton('noir', 'fermer', t('QUITTER'), () => quitter(ctx))));
       return;
     }
     const choisir = une((g) => {
@@ -275,7 +288,7 @@
       g.modele ? h('span', { class: 's-modele', text: g.modele }) : null);
       return b;
     }));
-    ecran(ctx, [PHRASES.numero, 'numero'], grille);
+    ecran(ctx, [phrase('numero'), 'numero'], grille);
   }
 
   // ---------------------------------------------------------------- choix en images (type d'engin, méthode)
@@ -288,10 +301,10 @@
       const svg = genre === 'm' ? machine(cle) : genre === 'i' ? dessin(cle) : icone('question');
       const b = h('button', { type: 'button', 'aria-pressed': String(etat.champs[c.key] === o),
         onclick: () => { b.setAttribute('aria-pressed', 'true'); choisir(o); } },
-      h('span', { class: `s-image ${genre === 'm' ? 'machine' : 'mini'}`, svg }), h('span', { text: o }));
+      h('span', { class: `s-image ${genre === 'm' ? 'machine' : 'mini'}`, svg }), h('span', { text: t(o) }));
       return b;
     }));
-    ecran(ctx, [PHRASES[`choix-${c.key}`] || `${c.label}.`, `choix-${c.key}`], grille);
+    ecran(ctx, [PHRASES[`choix-${c.key}`] ? phrase(`choix-${c.key}`) : `${c.label}.`, `choix-${c.key}`], grille);
   }
 
   // ---------------------------------------------------------------- compteur
@@ -299,17 +312,17 @@
     const { etat } = ctx;
     const c = etape.champ;
     const k = clavier(etat.champs[c.key], { max: 10, autre: ',' });
-    const ok = grandBouton('vert', 'bon', 'OK', () => {
+    const ok = grandBouton('vert', 'bon', t('OK'), () => {
       const v = k.v.replace(/,$/, '');
-      if (v && !/^\d+(,\d+)?$/.test(v)) { voix.dire(PHRASES['compteur-faux'], 'compteur-faux'); return; }
+      if (v && !/^\d+(,\d+)?$/.test(v)) { voix.dire(phrase('compteur-faux'), 'compteur-faux'); return; }
       etat.champs[c.key] = v;
       suivant(ctx);
     });
-    ecran(ctx, [PHRASES.compteur, 'compteur'], h('div', { class: 's-colonne' },
+    ecran(ctx, [phrase('compteur'), 'compteur'], h('div', { class: 's-colonne' },
       h('div', { class: 's-carte ligne' }, h('span', { class: 's-image mini', svg: dessin('tableau_bord') }),
         h('div', {}, h('div', { class: 's-sous', text: c.label }), k.affichage)),
       k.touches,
-      h('div', { class: 's-deux' }, grandBouton('gris', 'suivant', 'PASSER', () => suivant(ctx)), ok)));
+      h('div', { class: 's-deux' }, grandBouton('gris', 'suivant', t('PASSER'), () => suivant(ctx)), ok)));
   }
 
   // ---------------------------------------------------------------- un point de contrôle
@@ -319,7 +332,7 @@
     const rep = etat.reponses[it.id];
     const carte = h('div', { class: `s-carte${it.crit ? ' critique' : ''}` },
       h('div', { class: 's-rubrique', text: `${etape.section.num}. ${etape.section.title}` }),
-      it.crit ? h('div', { class: 's-alerte' }, h('span', { class: 's-ic', svg: icone('stop') }), 'Point important') : null,
+      it.crit ? h('div', { class: 's-alerte' }, h('span', { class: 's-ic', svg: icone('stop') }), t('Point important')) : null,
       h('div', { class: 's-image', svg: dessin(it.icon) }),
       h('div', { class: 's-titre', text: it.title }),
       it.sub ? h('div', { class: 's-sous', text: it.sub }) : null);
@@ -327,7 +340,7 @@
     if (it.options) {
       const choisir = une((o) => { etat.reponses[it.id] = o; setTimeout(() => suivant(ctx), 200); });
       zone = h('div', { class: 's-options' }, it.options.map((o) => {
-        const b = h('button', { type: 'button', 'aria-pressed': String(rep === o), onclick: () => { b.setAttribute('aria-pressed', 'true'); choisir(o); } }, o);
+        const b = h('button', { type: 'button', 'aria-pressed': String(rep === o), onclick: () => { b.setAttribute('aria-pressed', 'true'); choisir(o); } }, t(o));
         return b;
       }));
     } else {
@@ -345,7 +358,7 @@
         return b;
       };
       zone = h('div', { class: 's-choix' },
-        bouton('ok', 's-bon', 'bon', 'BON'), bouton('nc', 's-pasbon', 'pasbon', 'PAS BON'), bouton('so', 's-so', 'so', 'PAS CONCERNÉ'));
+        bouton('ok', 's-bon', 'bon', t('BON')), bouton('nc', 's-pasbon', 'pasbon', t('PAS BON')), bouton('so', 's-so', 'so', t('PAS CONCERNÉ')));
     }
     ecran(ctx, [consignePoint(it), it.id], h('div', { class: 's-colonne' }, carte, zone));
   }
@@ -354,10 +367,10 @@
   function ecranProbleme(ctx, etape) {
     const { etat } = ctx;
     const it = etape.it;
-    const apercu = h('img', { class: 's-photo', alt: `Photo du problème : ${it.title}`, hidden: !etat.photos[it.id] });
+    const apercu = h('img', { class: 's-photo', alt: t('Photo du problème : {p}', { p: it.title }), hidden: !etat.photos[it.id] });
     if (etat.photos[it.id]) apercu.src = etat.photos[it.id];
     const entree = h('input', { type: 'file', accept: 'image/*', capture: 'environment', hidden: true });
-    const prendre = grandBouton('blanc', 'photo', etat.photos[it.id] ? 'REPRENDRE LA PHOTO' : 'PRENDRE UNE PHOTO', () => entree.click());
+    const prendre = grandBouton('blanc', 'photo', t(etat.photos[it.id] ? 'REPRENDRE LA PHOTO' : 'PRENDRE UNE PHOTO'), () => entree.click());
     entree.addEventListener('change', async () => {
       const fichier = entree.files && entree.files[0];
       entree.value = '';
@@ -366,18 +379,18 @@
         etat.photos[it.id] = await P().reduirePhoto(fichier);
         apercu.src = etat.photos[it.id];
         apercu.hidden = false;
-        prendre.lastChild.textContent = 'REPRENDRE LA PHOTO';
+        prendre.lastChild.textContent = t('REPRENDRE LA PHOTO');
         ctx.sauver();
-        voix.dire(PHRASES['photo-ok'], 'photo-ok');
-      } catch { voix.dire(PHRASES['photo-erreur'], 'photo-erreur'); }
+        voix.dire(phrase('photo-ok'), 'photo-ok');
+      } catch { voix.dire(phrase('photo-erreur'), 'photo-erreur'); }
     });
-    ecran(ctx, [PHRASES.probleme, 'probleme'], h('div', { class: 's-colonne' },
+    ecran(ctx, [phrase('probleme'), 'probleme'], h('div', { class: 's-colonne' },
       h('div', { class: 's-carte probleme ligne' }, h('span', { class: 's-image mini', svg: dessin(it.icon) }),
-        h('div', {}, h('div', { class: 's-titre', text: it.title }), h('div', { class: 's-sous rouge' }, h('span', { class: 's-ic', svg: icone('pasbon') }), 'PAS BON'))),
+        h('div', {}, h('div', { class: 's-titre', text: it.title }), h('div', { class: 's-sous rouge' }, h('span', { class: 's-ic', svg: icone('pasbon') }), t('PAS BON')))),
       prendre, entree, apercu,
       h('div', { class: 's-deux' },
-        grandBouton('gris', 'retour', 'CORRIGER', () => { delete etat.reponses[it.id]; delete etat.photos[it.id]; ctx.sauver(); afficher(ctx); }),
-        grandBouton('vert', 'suivant', 'SUIVANT', une(() => suivant(ctx))))));
+        grandBouton('gris', 'retour', t('CORRIGER'), () => { delete etat.reponses[it.id]; delete etat.photos[it.id]; ctx.sauver(); afficher(ctx); }),
+        grandBouton('vert', 'suivant', t('SUIVANT'), une(() => suivant(ctx))))));
   }
 
   // ---------------------------------------------------------------- résultat, signature, envoi
@@ -390,48 +403,49 @@
       || (e.type === 'point' && !e.it.options && !etat.reponses[e.it.id]));
     if (manque >= 0) { etat.pas = manque; ctx.sauver(); afficher(ctx); return; }
     const ev = P().evaluer(f, etat.reponses);
-    const [phrase, ic] = RESULTATS[ev.statut];
+    const [texteResultat, ic] = resultat(ev.statut);
     const sig = P().zoneSignature(() => { etat.signature = sig.image(); ctx.sauver(); });
     sig.charger(etat.signature);
     const msg = h('p', { class: 's-aide', role: 'alert' });
-    const envoyer = grandBouton('vert', 'envoyer', 'ENVOYER', async () => {
-      if (sig.estVide()) { msg.textContent = 'Signe d’abord dans le cadre.'; voix.dire(PHRASES['signer-dabord'], 'signer-dabord'); return; }
+    const envoyer = grandBouton('vert', 'envoyer', t('ENVOYER'), async () => {
+      if (sig.estVide()) { msg.textContent = t('Signe d’abord dans le cadre.'); voix.dire(phrase('signer-dabord'), 'signer-dabord'); return; }
       envoyer.disabled = true;
       try {
         const fiche = await P().enregistrerFiche(f, etat, sig.image());
         ecranEnvoi(ctx, fiche, ev);
       } catch {
-        msg.textContent = 'Impossible d’enregistrer la fiche sur ce téléphone.';
+        msg.textContent = t('Impossible d’enregistrer la fiche sur ce téléphone.');
         envoyer.disabled = false;
       }
     });
-    ecran(ctx, [PHRASES[`fin-${ev.statut}`], `fin-${ev.statut}`], h('div', { class: 's-colonne' },
+    ecran(ctx, [phrase(`fin-${ev.statut}`), `fin-${ev.statut}`], h('div', { class: 's-colonne' },
       h('div', { class: `s-resultat ${ev.statut}` }, h('span', { class: 's-gros', svg: icone(ic) }),
-        h('strong', { text: P().LIBELLE[ev.statut] }), h('span', { text: phrase })),
+        h('strong', { text: P().libelle(ev.statut) }), h('span', { text: texteResultat })),
       ev.pointsNc.length ? h('div', { class: 's-nc' }, ev.pointsNc.map((it) => h('div', { class: 's-nc-point' },
         etat.photos[it.id] ? h('img', { src: etat.photos[it.id], alt: '' }) : h('span', { class: 's-image mini', svg: dessin(it.icon) }),
         h('span', { text: it.title })))) : null,
-      h('div', { class: 's-aide ligne' }, h('span', { class: 's-ic', svg: icone('stylo') }), 'Signe ici avec ton doigt'),
+      h('div', { class: 's-aide ligne' }, h('span', { class: 's-ic', svg: icone('stylo') }), t('Signe ici avec ton doigt')),
       h('div', { class: 'signature-boite' }, sig.canvas),
-      h('button', { class: 'btn petit', type: 'button', onclick: () => sig.effacer() }, 'Effacer la signature'),
+      h('button', { class: 'btn petit', type: 'button', onclick: () => sig.effacer() }, t('Effacer la signature')),
       msg, envoyer));
   }
 
   async function ecranEnvoi(ctx, fiche, ev) {
-    const [phrase, ic] = RESULTATS[ev.statut];
-    const etatEnvoi = h('div', { class: 's-envoi', role: 'status' }, h('span', { class: 's-gros petit', svg: icone('attente') }), h('strong', { text: 'Envoi…' }));
+    const [texteResultat, ic] = resultat(ev.statut);
+    P().rafraichir = null;
+    const etatEnvoi = h('div', { class: 's-envoi', role: 'status' }, h('span', { class: 's-gros petit', svg: icone('attente') }), h('strong', { text: t('Envoi…') }));
     ecran(ctx, ['', ''], h('div', { class: 's-colonne' },
-      h('div', { class: `s-resultat ${ev.statut}` }, h('span', { class: 's-gros', svg: icone(ic) }), h('strong', { text: P().LIBELLE[ev.statut] }), h('span', { text: phrase })),
+      h('div', { class: `s-resultat ${ev.statut}` }, h('span', { class: 's-gros', svg: icone(ic) }), h('strong', { text: P().libelle(ev.statut) }), h('span', { text: texteResultat })),
       etatEnvoi,
-      grandBouton('noir', 'bon', 'TERMINÉ', () => { voix.stop(); P().accueil(); })), { sansBarre: true });
+      grandBouton('noir', 'bon', t('TERMINÉ'), () => { voix.stop(); P().accueil(); })), { sansBarre: true });
     await P().synchroniser();
     let reste = true;
     try { reste = (await P().base.tout('attente')).some((x) => x.id === fiche.id); } catch { /* rien */ }
     etatEnvoi.replaceChildren(h('span', { class: 's-gros petit', svg: icone(reste ? 'nuage' : 'bon') }),
-      h('strong', { text: reste ? 'Fiche gardée sur le téléphone : elle partira quand le réseau revient.' : 'Fiche envoyée au chef.' }));
+      h('strong', { text: t(reste ? 'Fiche gardée sur le téléphone : elle partira quand le réseau revient.' : 'Fiche envoyée au chef.') }));
     const cle = `${reste ? 'garde' : 'envoye'}-${ev.statut}`;
-    voix.dire(PHRASES[cle], cle);
+    voix.dire(phrase(cle), cle);
   }
 
-  self.PrestartSimple = { ouvrir, voix, icone, choixLangue, PHRASES, consignePoint };
+  self.PrestartSimple = { ouvrir, voix, icone, choixLangue, PHRASES, phrase, consignePoint };
 })();

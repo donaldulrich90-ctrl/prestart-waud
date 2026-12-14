@@ -10,8 +10,15 @@ Son abonnement (nombre d’engins, de téléphones et de sites, date de fin) se 
 ## Ce que fait l’application
 
 **Opérateurs (téléphone)** — adresse principale `/`
-- **Activation, une seule fois** : l’opérateur tape le code à 6 chiffres du site, donné par son chef.
-  Le téléphone prend alors le nom, le logo et la liste des engins de l’entreprise.
+- **Activation, une seule fois** : l’opérateur scanne le QR code de l’affiche du site (ou tape le code à 6 chiffres
+  du site, donné par son chef). Le téléphone prend alors le nom, le logo et la liste des engins de l’entreprise.
+  Employé de l’entreprise ou **personne extérieure** (sous-traitant, visiteur : on lui demande son entreprise) :
+  chaque téléphone activé compte dans le forfait. Un téléphone déjà activé qui scanne l’affiche d’un autre site de la
+  même entreprise y passe sans prendre de place de plus ; venant d’une autre entreprise, il libère sa place là-bas.
+- **Langues** : français, anglais, hindi (choix sur l’écran d’activation et dans le bandeau ; par défaut la langue du
+  téléphone). Tout est traduit : écrans, fiches, mode images et voix (voix du téléphone dans la langue choisie).
+  Les valeurs enregistrées restent en français : l’espace chef, l’impression et la plateforme lisent les fiches comme
+  avant. Après une modification de l’appli ou des fiches : `node outils/verifier-langues.js`.
 - Choisir la fiche (LV, engin lourd ou foreuse), puis l’engin dans la liste enregistrée par le chef
   (date, heure et shift sont préremplis ; le type d’engin vient de la liste).
 - Pour chaque point : ✓, ✗ ou SO. Si ✗, décrire le défaut et/ou le prendre en photo (facultatif). Les points ★ sont critiques.
@@ -47,8 +54,12 @@ Son abonnement (nombre d’engins, de téléphones et de sites, date de fin) se 
   historique avec filtres (dates, site, type de fiche, statut, engin ou opérateur), détail avec signature et photos,
   impression, export CSV qui s’ouvre dans Excel.
 - **Engins**, **Téléphones**, **Sites** : l’administrateur du compte client enregistre ses engins et ses sites
-  (chaque site a son code d’activation), désactive un téléphone perdu, change un code qui a circulé —
-  dans la limite de son forfait. Un chef non administrateur voit ces listes sans les modifier.
+  (chaque site a son code d’activation), désactive un téléphone perdu ou celui d’un visiteur parti, change un code
+  qui a circulé — dans la limite de son forfait. Un chef non administrateur voit ces listes sans les modifier.
+  Les téléphones des personnes extérieures sont marqués « Extérieur » avec leur entreprise.
+- **Affiche QR du site** (onglet Sites, adresse `/affiche`) : A4 au logo de l’entreprise, grand QR code, code du site
+  en clair et consignes en français, anglais et hindi, à coller au bureau ou à l’entrée du site. Après « Nouveau
+  code », réimprimer l’affiche (l’ancienne ne marche plus).
 - **Abonnement** : état, date de fin, et utilisation du forfait (par exemple « 12 / 20 engins »).
 
 **Impression (fiche papier)** — adresse `/imprimer`
@@ -78,6 +89,7 @@ Le portail est la seule source des abonnements. Il appelle le Prestart avec l’
 | `GET /api/service/usage?tenant=` | engins, téléphones, sites utilisés, fiches du mois, limites, état de l’abonnement |
 | `GET /api/service/metrics?tenant=&start=&end=` | nombre de fiches, aptes, réserves, inaptes, défauts ouverts |
 | `GET /api/service/hse?forage=` ou `?mine=` ou `?tenant=` | volet Santé & sécurité : fiches du jour, défauts à traiter, fiches des 7 derniers jours (`jours=` jusqu’à 31) avec leur lien d’impression (valable 12 h), fiches vierges. 404 `code: absent` (avec les fiches vierges) si l’entreprise n’a pas le Prestart |
+| `GET /api/service/affiches?tenant=` (ou `forage=`, `mine=`) | sites ouverts et lien signé (12 h) vers leurs affiches QR, pour la fiche client du portail |
 | `GET /api/service/defauts?forage=` ou `?mine=` ou `?tenant=` | maintenance de la plateforme : tous les défauts à traiter (200 au plus, critiques d’abord) avec l’engin enregistré, le site, la prise en charge et le lien d’impression |
 | `POST /api/service/fiches/<id>/pec` | la maintenance de la plateforme prend le défaut en charge : `{forage|mine|tenant, par, note}` (intervention planifiée, panne confirmée). Visible dans l’espace chef |
 | `POST /api/service/fiches/<id>/traiter` | la maintenance a réparé : `{forage|mine|tenant, par, note}`. Le défaut sort des « défauts à traiter » |

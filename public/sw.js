@@ -1,8 +1,8 @@
 'use strict';
 /* Garde l'appli opérateur sur le téléphone pour qu'elle s'ouvre sans réseau.
    Changez VERSION à chaque mise à jour des fichiers de l'appli. */
-const VERSION = 'prestart-ge-v9';
-const FICHIERS = ['/', '/index.html', '/style.css', '/app.js', '/simple.js', '/icones.js', '/marque.js', '/fiches.json', '/logo-ge.png',
+const VERSION = 'prestart-ge-v10';
+const FICHIERS = ['/', '/index.html', '/style.css', '/app.js', '/simple.js', '/icones.js', '/marque.js', '/langues.js', '/fiches.json', '/logo-ge.png',
   '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -19,6 +19,9 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/superviseur') || url.pathname === '/sup.js') return;
+  // seules les pages de l'appli opérateur s'ouvrent depuis le téléphone ; connexion du chef (/sso), impression
+  // (/imprimer) et affiche QR (/affiche) passent toujours par le réseau
+  if (e.request.mode === 'navigate' && url.pathname !== '/' && url.pathname !== '/index.html') return;
   // Réponse immédiate depuis le téléphone, puis mise à jour en arrière-plan quand le réseau répond.
   e.respondWith(caches.open(VERSION).then(async (cache) => {
     const cle = e.request.mode === 'navigate' ? '/' : e.request;

@@ -129,6 +129,11 @@ for (const [nom, type] of [['photos', 'TEXT'], ['entreprise_id', 'TEXT'], ['site
   ['pec_le', 'TEXT'], ['pec_par', 'TEXT'], ['pec_note', 'TEXT']]) {
   if (!colonnes.has(nom)) db.exec(`ALTER TABLE prestarts ADD COLUMN ${nom} ${type}`);
 }
+// Téléphone d'une personne extérieure (sous-traitant, visiteur) activé par le QR de l'affiche du site :
+// il compte dans le forfait comme les autres, le chef voit son entreprise et peut le désactiver.
+const colonnesTel = new Set(db.prepare('PRAGMA table_info(telephones)').all().map((c) => c.name));
+if (!colonnesTel.has('exterieur')) db.exec('ALTER TABLE telephones ADD COLUMN exterieur INTEGER NOT NULL DEFAULT 0');
+if (!colonnesTel.has('societe')) db.exec('ALTER TABLE telephones ADD COLUMN societe TEXT');
 const colonnesEnt = new Set(db.prepare('PRAGMA table_info(entreprises)').all().map((c) => c.name));
 if (!colonnesEnt.has('marque')) db.exec('ALTER TABLE entreprises ADD COLUMN marque TEXT');
 // Identifiants de la même entreprise dans GEDRILLING (forage) et GEMining (mine), envoyés par le portail :
@@ -208,11 +213,13 @@ const sql = {
   majEngin: db.prepare('UPDATE engins SET site_id = ?, categorie = ?, modele = ?, actif = ? WHERE id = ? AND entreprise_id = ?'),
   nbEngins: db.prepare('SELECT COUNT(*) AS n FROM engins WHERE entreprise_id = ? AND actif = 1'),
   // téléphones
-  telephones: db.prepare(`SELECT id, site_id, nom, actif, cree_le, vu_le FROM telephones WHERE entreprise_id = ?
+  telephones: db.prepare(`SELECT id, site_id, nom, actif, cree_le, vu_le, exterieur, societe FROM telephones WHERE entreprise_id = ?
     ORDER BY actif DESC, nom`),
   telephone: db.prepare('SELECT * FROM telephones WHERE id = ? AND entreprise_id = ?'),
   telParJeton: db.prepare('SELECT * FROM telephones WHERE jeton = ?'),
-  creerTel: db.prepare('INSERT INTO telephones (entreprise_id, site_id, nom, jeton, actif, cree_le) VALUES (?, ?, ?, ?, 1, ?)'),
+  creerTel: db.prepare('INSERT INTO telephones (entreprise_id, site_id, nom, jeton, actif, cree_le, exterieur, societe) VALUES (?, ?, ?, ?, 1, ?, ?, ?)'),
+  deplacerTel: db.prepare('UPDATE telephones SET site_id = ?, nom = ?, exterieur = ?, societe = ? WHERE id = ?'),
+  desactiverTel: db.prepare('UPDATE telephones SET actif = 0 WHERE id = ?'),
   majTel: db.prepare('UPDATE telephones SET nom = ?, actif = ? WHERE id = ? AND entreprise_id = ?'),
   vuTel: db.prepare('UPDATE telephones SET vu_le = ? WHERE id = ?'),
   nbTel: db.prepare('SELECT COUNT(*) AS n FROM telephones WHERE entreprise_id = ? AND actif = 1'),
@@ -412,6 +419,26 @@ function lireLienImpression(t) {
     throw new ErreurHttp(403, 'Lien d’impression expiré : rouvrez-le depuis la plateforme');
   }
   return c;
+}
+// Affiches QR des sites : le QR ouvre l'appli avec le code du site (/?site=123456). Lien signé valable 12 h
+// pour le portail (console du propriétaire) ; l'espace chef les ouvre avec sa session.
+const lienQr = (site) => `${PRESTART_URL}/?site=${site.code}`;
+const signerAffiche = (charge) => crypto.createHmac('sha256', SECRET_IMPRESSION).update(`affiche:${charge}`).digest('base64url');
+function lienAffiches(e) {
+  const charge = Buffer.from(JSON.stringify({ e: e.id, x: Math.floor(Date.now() / 1000) + DUREE_LIEN_IMPRESSION })).toString('base64url');
+  return `${PRESTART_URL}/affiche?t=${charge}.${signerAffiche(charge)}`;
+}
+function lireLienAffiches(t) {
+  const [charge, signature] = String(t || '').split('.');
+  if (!charge || !signature || !egal(signature, signerAffiche(charge))) throw new ErreurHttp(403, 'Lien d’affiche invalide');
+  let c;
+  try { c = JSON.parse(Buffer.from(charge, 'base64url').toString()); } catch { throw new ErreurHttp(403, 'Lien d’affiche invalide'); }
+  if (!c || typeof c.e !== 'string' || !(c.x > Date.now() / 1000)) throw new ErreurHttp(403, 'Lien d’affiche expiré : rouvrez-le depuis le portail');
+  return c;
+}
+function affiches(e, siteId = null) {
+  const sites = sql.sites.all(e.id).filter((s) => s.actif && (siteId === null || s.id === siteId));
+  return { entreprise: { nom: e.nom, logo: e.logo || null }, sites: sites.map((s) => ({ id: s.id, nom: s.nom, code: s.code, lien: lienQr(s) })) };
 }
 const viergesImpression = (e) => Object.fromEntries(['lv', 'engin', 'foreuse'].map((type) =>
   [type, `${PRESTART_URL}/imprimer?vierge=${type}${e && e.marque ? `&m=${e.marque}` : ''}`]));
@@ -878,6 +905,13 @@ async function api(req, res, url) {
           engin: g ? { numero: g.numero, categorie: g.categorie, modele: g.modele } : null };
       };
     };
+    // Portail : affiches QR des sites de l'entreprise (une page par site ouvert), lien valable 12 h
+    if (route === '/api/service/affiches' && methode === 'GET') {
+      const e = entrepriseLiee(Object.fromEntries(url.searchParams));
+      if (!e) throw new ErreurHttp(404, 'Le Prestart numérique n’est pas activé pour cette entreprise');
+      const sites = sql.sites.all(e.id).filter((x) => x.actif).map((x) => ({ nom: x.nom }));
+      return envoyer(res, 200, { tenant: e.id, sites, lien: sites.length ? lienAffiches(e) : null });
+    }
     // Maintenance de la plateforme : tous les défauts à traiter (200 au plus), critiques d'abord.
     if (route === '/api/service/defauts' && methode === 'GET') {
       const e = entrepriseLiee(Object.fromEntries(url.searchParams));
@@ -926,6 +960,12 @@ async function api(req, res, url) {
   }
 
   // --- impression : fiche ouverte par un lien signé, ou fiche vierge au logo d'une entreprise
+  if (route === '/api/affiche' && methode === 'GET') {
+    const c = lireLienAffiches(url.searchParams.get('t'));
+    const e = sql.entreprise.get(c.e);
+    if (!e) throw new ErreurHttp(404, 'Entreprise introuvable');
+    return envoyer(res, 200, affiches(e));
+  }
   if (route === '/api/impression' && methode === 'GET') {
     const c = lireLienImpression(url.searchParams.get('t'));
     const e = sql.entreprise.get(c.e);
@@ -950,10 +990,23 @@ async function api(req, res, url) {
     const e = sql.entreprise.get(site.entreprise_id);
     const ab = etatAbonnement(e);
     if (ab.etat === 'bloque') throw new ErreurHttp(402, MESSAGE_BLOQUE, { code: 'abonnement', abonnement: ab });
+    const exterieur = b.exterieur === true || b.exterieur === 1 || b.exterieur === '1' ? 1 : 0;
+    const societe = exterieur ? texte(b.societe, 60) : '';
+    if (exterieur && !societe) throw new ErreurHttp(400, 'Indiquez votre entreprise');
+    // Téléphone déjà activé qui scanne le QR d'un autre site de la même entreprise : il y passe, sans
+    // prendre une deuxième place du forfait. Venant d'une autre entreprise, il y libère sa place.
+    const jetonActuel = String(req.headers['x-appareil'] || '');
+    const actuel = jetonActuel ? sql.telParJeton.get(empreinte(jetonActuel)) : null;
+    if (actuel && actuel.actif && actuel.entreprise_id === e.id) {
+      const nom = texte(b.nom, 60) || actuel.nom;
+      sql.deplacerTel.run(site.id, nom, exterieur, societe || null, actuel.id);
+      return envoyer(res, 200, { deplace: true, telephone: { nom }, site: { nom: site.nom }, entreprise: infosEntreprise(e) });
+    }
     verifierLimite(e, 'telephones');
     const jeton = jetonAleatoire();
     const nom = texte(b.nom, 60) || `Téléphone ${compteurs(e).telephones + 1}`;
-    sql.creerTel.run(e.id, site.id, nom, empreinte(jeton), maintenantIso());
+    sql.creerTel.run(e.id, site.id, nom, empreinte(jeton), maintenantIso(), exterieur, societe || null);
+    if (actuel && actuel.actif) sql.desactiverTel.run(actuel.id);
     return envoyer(res, 201, { jeton, telephone: { nom }, site: { nom: site.nom }, entreprise: infosEntreprise(e) });
   }
   if (route === '/api/appareil/icones' && methode === 'POST') {
@@ -1016,6 +1069,10 @@ async function api(req, res, url) {
       return envoyer(res, 200, { jour, compte, total: compte.APTE + compte.RESERVE + compte.INAPTE, ouverts });
     }
     if (route === '/api/superviseur/parc' && lecture) return envoyer(res, 200, parc(e));
+    if (route === '/api/superviseur/affiche' && lecture) {
+      const site = url.searchParams.get('site');
+      return envoyer(res, 200, affiches(e, site ? siteDe(e, site, true).id : null));
+    }
     if (route === '/api/superviseur/fiches' && lecture) {
       return envoyer(res, 200, { fiches: rechercher(url.searchParams, e.id) });
     }
@@ -1060,6 +1117,7 @@ function fichier(req, res, url) {
   if (chemin === '/') chemin = '/index.html';
   if (chemin === '/superviseur' || chemin === '/superviseur/') chemin = '/superviseur.html';
   if (chemin === '/imprimer' || chemin === '/imprimer/') chemin = '/imprimer.html';
+  if (chemin === '/affiche' || chemin === '/affiche/') chemin = '/affiche.html';
   if (chemin === '/fiches.json') {
     return fs.readFile(FICHES_PATH, (err, data) => err
       ? envoyer(res, 500, { erreur: 'Fiches illisibles' })

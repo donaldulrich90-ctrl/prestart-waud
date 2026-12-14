@@ -416,3 +416,12 @@ tr.inactif td, .site.inactif { opacity: .55; }
 .site .actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .actions-papier { display: flex; flex-wrap: wrap; gap: 8px; }
 .ouvert .pec { margin-top: 4px; font-size: 13px; font-weight: 700; color: #1d4ed8; }
+
+/* Langue de l'appli : liste dans le bandeau, gros boutons sur l'écran d'activation */
+.choix-langue { font: inherit; font-size: 13px; font-weight: 600; padding: 4px 6px; border-radius: 999px; border: 1px solid var(--line, #cfd6dd);
+  background: #fff; color: #1a1f26; max-width: 110px; }
+.langues { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.langues button { flex: 1 1 0; min-width: 90px; min-height: 48px; font: inherit; font-size: 17px; font-weight: 700; border-radius: 12px;
+  border: 2px solid #cfd6dd; background: #fff; color: #1a1f26; cursor: pointer; }
+.langues button[aria-pressed="true"] { border-color: #061b15; background: #061b15; color: #fff; }
+.porte .segments { margin-bottom: 10px; }

@@ -148,14 +148,16 @@
   function vueTelephones(zone) {
     const err = h('p', { class: 'aide', role: 'alert' });
     const corps = h('tbody', {}, PARC.telephones.map((t) => h('tr', { class: t.actif ? '' : 'inactif' },
-      h('td', {}, h('strong', { text: t.nom })), h('td', { text: nomSite(t.site_id) }),
+      h('td', {}, h('strong', { text: t.nom }),
+        t.exterieur ? h('div', { class: 'aide', text: `Extérieur${t.societe ? ` · ${t.societe}` : ''}` }) : null),
+      h('td', { text: nomSite(t.site_id) }),
       h('td', { text: dateFr(t.cree_le) }), h('td', { text: t.vu_le ? dateFr(t.vu_le) : '—' }),
       h('td', {}, estAdmin() ? h('button', { class: 'btn petit', type: 'button',
         onclick: () => action(() => envoyerJson(`/api/superviseur/telephones/${t.id}`, { actif: !t.actif }), err) }, t.actif ? 'Désactiver' : 'Réactiver') : (t.actif ? 'Activé' : 'Désactivé')))));
     zone.replaceChildren(h('section', { class: 'bloc' }, h('h2', { text: 'Téléphones des opérateurs' }),
       compteur('telephones', 'téléphones'),
-      h('p', { class: 'aide' }, 'Pour ajouter un téléphone : ouvrez ', h('strong', { text: location.origin }),
-        ' sur le téléphone et tapez le code à 6 chiffres du site (onglet Sites). Un téléphone perdu ou changé se désactive ici : sa place du forfait est libérée.'),
+      h('p', { class: 'aide' }, 'Pour ajouter un téléphone : scannez le QR code de l’affiche du site (onglet Sites), ou ouvrez ', h('strong', { text: location.origin }),
+        ' sur le téléphone et tapez le code à 6 chiffres du site. Les personnes extérieures (sous-traitants, visiteurs) font de même : leur téléphone compte dans le forfait. Un téléphone perdu, changé ou d’un visiteur parti se désactive ici : sa place du forfait est libérée.'),
       err,
       PARC.telephones.length ? h('div', { class: 'scroll' }, h('table', { class: 'hist' },
         h('thead', {}, h('tr', {}, ['Téléphone', 'Site', 'Activé le', 'Dernier passage', ''].map((x) => h('th', { scope: 'col', text: x })))), corps))
@@ -172,13 +174,15 @@
     };
     zone.replaceChildren(h('section', { class: 'bloc' }, h('h2', { text: 'Sites' }),
       compteur('sites', 'sites'),
-      h('p', { class: 'aide', text: 'Chaque site a son code à 6 chiffres : l’opérateur le tape une seule fois pour activer son téléphone. Changez le code s’il a circulé hors de l’équipe (les téléphones déjà activés continuent).' }),
+      h('p', { class: 'aide', text: 'Chaque site a son code à 6 chiffres et son affiche avec un QR code : l’opérateur scanne le QR (ou tape le code) une seule fois pour activer son téléphone, en français, en anglais ou en hindi. Changez le code s’il a circulé hors de l’équipe : l’ancienne affiche ne marche plus, imprimez la nouvelle (les téléphones déjà activés continuent).' }),
+      PARC.sites.some((x) => x.actif) ? h('p', {}, h('a', { class: 'btn petit', href: '/affiche', target: '_blank', rel: 'noopener' }, '🖨 Imprimer les affiches QR de tous les sites')) : null,
       estAdmin() ? h('div', { class: 'filtres' }, h('label', {}, 'Nouveau site', nom),
         h('button', { class: 'btn petit noir', type: 'button', onclick: ajouter }, 'Ajouter le site')) : messageAdmin(),
       err,
       PARC.sites.length ? h('div', { class: 'sites' }, PARC.sites.map((x) => h('article', { class: `site${x.actif ? '' : ' inactif'}` },
         h('div', {}, h('strong', { text: x.nom }), h('span', { class: 'aide', text: ` · ${x.telephones} téléphone(s)` })),
         h('div', { class: 'code-site', 'aria-label': `Code d’activation : ${x.code.split('').join(' ')}`, text: x.actif ? x.code.replace(/(\d{3})(\d{3})/, '$1 $2') : '— — —' }),
+        x.actif ? h('a', { class: 'btn petit', href: `/affiche?site=${x.id}`, target: '_blank', rel: 'noopener' }, '🖨 Affiche QR') : null,
         estAdmin() ? h('div', { class: 'actions' },
           x.actif ? h('button', { class: 'btn petit', type: 'button', onclick: () => action(() => envoyerJson(`/api/superviseur/sites/${x.id}/code`), err) }, 'Nouveau code') : null,
           h('button', { class: 'btn petit', type: 'button', onclick: () => action(() => envoyerJson(`/api/superviseur/sites/${x.id}`, { actif: !x.actif }), err) }, x.actif ? 'Fermer le site' : 'Rouvrir')) : null)))
