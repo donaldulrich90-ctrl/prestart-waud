@@ -174,7 +174,7 @@
     };
     zone.replaceChildren(h('section', { class: 'bloc' }, h('h2', { text: 'Sites' }),
       compteur('sites', 'sites'),
-      h('p', { class: 'aide', text: 'Chaque site a son code à 6 chiffres et son affiche avec un QR code : l’opérateur scanne le QR (ou tape le code) une seule fois pour activer son téléphone, en français, en anglais ou en hindi. Changez le code s’il a circulé hors de l’équipe : l’ancienne affiche ne marche plus, imprimez la nouvelle (les téléphones déjà activés continuent).' }),
+      h('p', { class: 'aide', text: 'Chaque site a son code à 6 chiffres et son affiche avec un QR code : l’opérateur scanne le QR (ou tape le code) une seule fois pour activer son téléphone, en français, en anglais, en hindi ou en chinois. Changez le code s’il a circulé hors de l’équipe : l’ancienne affiche ne marche plus, imprimez la nouvelle (les téléphones déjà activés continuent).' }),
       PARC.sites.some((x) => x.actif) ? h('p', {}, h('a', { class: 'btn petit', href: '/affiche', target: '_blank', rel: 'noopener' }, '🖨 Imprimer les affiches QR de tous les sites')) : null,
       estAdmin() ? h('div', { class: 'filtres' }, h('label', {}, 'Nouveau site', nom),
         h('button', { class: 'btn petit noir', type: 'button', onclick: ajouter }, 'Ajouter le site')) : messageAdmin(),

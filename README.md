@@ -15,7 +15,7 @@ Son abonnement (nombre d’engins, de téléphones et de sites, date de fin) se 
   Employé de l’entreprise ou **personne extérieure** (sous-traitant, visiteur : on lui demande son entreprise) :
   chaque téléphone activé compte dans le forfait. Un téléphone déjà activé qui scanne l’affiche d’un autre site de la
   même entreprise y passe sans prendre de place de plus ; venant d’une autre entreprise, il libère sa place là-bas.
-- **Langues** : français, anglais, hindi (choix sur l’écran d’activation et dans le bandeau ; par défaut la langue du
+- **Langues** : français, anglais, hindi, chinois simplifié (choix sur l’écran d’activation et dans le bandeau ; par défaut la langue du
   téléphone). Tout est traduit : écrans, fiches, mode images et voix (voix du téléphone dans la langue choisie).
   Les valeurs enregistrées restent en français : l’espace chef, l’impression et la plateforme lisent les fiches comme
   avant. Après une modification de l’appli ou des fiches : `node outils/verifier-langues.js`.
@@ -58,7 +58,7 @@ Son abonnement (nombre d’engins, de téléphones et de sites, date de fin) se 
   qui a circulé — dans la limite de son forfait. Un chef non administrateur voit ces listes sans les modifier.
   Les téléphones des personnes extérieures sont marqués « Extérieur » avec leur entreprise.
 - **Affiche QR du site** (onglet Sites, adresse `/affiche`) : A4 au logo de l’entreprise, grand QR code, code du site
-  en clair et consignes en français, anglais et hindi, à coller au bureau ou à l’entrée du site. Après « Nouveau
+  en clair et consignes en français, anglais, hindi et chinois, à coller au bureau ou à l’entrée du site. Après « Nouveau
   code », réimprimer l’affiche (l’ancienne ne marche plus).
 - **Abonnement** : état, date de fin, et utilisation du forfait (par exemple « 12 / 20 engins »).
 

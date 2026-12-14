@@ -1,21 +1,22 @@
 'use strict';
 /* Affiche A4 du site, à coller au bureau ou à l'entrée du site : le QR code ouvre le Prestart avec le code
    du site. Employés de l'entreprise et personnes extérieures (sous-traitants, visiteurs) activent leur téléphone
-   en le scannant, en français, en anglais ou en hindi. Une page par site ouvert.
+   en le scannant, en français, en anglais, en hindi ou en chinois. Une page par site ouvert.
    /affiche?site=<id> ou /affiche (tous les sites) depuis l'espace chef ; /affiche?t=<lien signé> depuis le portail. */
 (() => {
   const $ = (s) => document.querySelector(s);
   const IMAGE = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+=*$/;
   const el = (tag, cls, texte) => { const e = document.createElement(tag); if (cls) e.className = cls; if (texte != null) e.textContent = texte; return e; };
-  const trois = (fr, en, hi) => {
-    const p = el('div', 'trois');
-    for (const [l, t] of [['fr', fr], ['en', en], ['hi', hi]]) { const s = el('span', `l-${l}`, t); s.lang = l; p.append(s); }
+  // un même texte en français, anglais, hindi et chinois, l'un sous l'autre
+  const langues = (fr, en, hi, zh) => {
+    const p = el('div', 'langues-txt');
+    for (const [l, t] of [['fr', fr], ['en', en], ['hi', hi], ['zh', zh]]) { const s = el('span', `l-${l}`, t); s.lang = l; p.append(s); }
     return p;
   };
   const ETAPES = [
-    ['photo', 'Scannez ce QR code avec l’appareil photo du téléphone', 'Scan this QR code with the phone camera', 'फ़ोन के कैमरे से यह QR कोड स्कैन करें'],
-    ['langue', 'Choisissez votre langue et activez le téléphone (une seule fois)', 'Choose your language and activate the phone (only once)', 'अपनी भाषा चुनें और फ़ोन सक्रिय करें (सिर्फ़ एक बार)'],
-    ['fiche', 'Avant chaque démarrage, remplissez la fiche de l’engin', 'Before every start, fill in the machine checklist', 'हर बार शुरू करने से पहले मशीन की चेकलिस्ट भरें'],
+    ['photo', 'Scannez ce QR code avec l’appareil photo du téléphone', 'Scan this QR code with the phone camera', 'फ़ोन के कैमरे से यह QR कोड स्कैन करें', '用手机相机扫描此二维码'],
+    ['langue', 'Choisissez votre langue et activez le téléphone (une seule fois)', 'Choose your language and activate the phone (only once)', 'अपनी भाषा चुनें और फ़ोन सक्रिय करें (सिर्फ़ एक बार)', '选择语言并激活手机（只需一次）'],
+    ['fiche', 'Avant chaque démarrage, remplissez la fiche de l’engin', 'Before every start, fill in the machine checklist', 'हर बार शुरू करने से पहले मशीन की चेकलिस्ट भरें', '每次启动前，填写设备检查表'],
   ];
   const PICTOS = {
     photo: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="14" height="26" rx="3"/><path d="M14 25.5 H18"/><path d="M12.5 8 H15.5 M12.5 8 V11 M19.5 8 H16.5 M19.5 8 V11 M12.5 19 V16 M12.5 19 H15.5 M19.5 19 V16 M19.5 19 H16.5"/></svg>',
@@ -42,8 +43,9 @@
     tete.append(marque, ge);
 
     const titre = el('div', 'titre');
-    titre.append(el('h1', null, 'PRESTART'),
-      trois('Fiche de pré-démarrage des engins', 'Machine pre-start checklist', 'मशीन की प्री-स्टार्ट चेकलिस्ट'));
+    const sousTitre = langues('Fiche de pré-démarrage des engins', 'Machine pre-start checklist', 'मशीन की प्री-स्टार्ट चेकलिस्ट', '设备开机前检查表');
+    sousTitre.classList.add('deux-col');
+    titre.append(el('h1', null, 'PRESTART'), sousTitre);
     const lieu = el('div', 'site');
     lieu.append(el('span', 'site-lib', 'Site'), el('strong', null, site.nom));
 
@@ -52,36 +54,39 @@
     qr.innerHTML = self.PrestartQR.svg(site.lien, { niveau: 'M', marge: 4 }); // dessin produit ici, sans texte reçu
     qr.firstChild.setAttribute('aria-label', `QR code : ${site.lien}`);
     const code = el('div', 'code');
-    code.append(trois('Code du site', 'Site code', 'साइट कोड'), el('div', 'chiffres', String(site.code).replace(/(\d{3})(\d{3})/, '$1 $2')));
+    code.append(langues('Code du site', 'Site code', 'साइट कोड', '工地代码'), el('div', 'chiffres', String(site.code).replace(/(\d{3})(\d{3})/, '$1 $2')));
     centre.append(qr, code);
 
     const engins = el('div', 'engins');
-    for (const [m, fr, en, hi] of [['pickup', 'LV', 'Light vehicle', 'हल्का वाहन'], ['tombereau', 'Engin lourd', 'Heavy equipment', 'भारी मशीन'], ['foreuse', 'Foreuse', 'Drill rig', 'ड्रिल रिग']]) {
+    for (const [m, fr, en, hi, zh] of [['pickup', 'LV', 'Light vehicle', 'हल्का वाहन', '轻型车辆'], ['tombereau', 'Engin lourd', 'Heavy equipment', 'भारी मशीन', '重型设备'],
+      ['foreuse', 'Foreuse', 'Drill rig', 'ड्रिल रिग', '钻机']]) {
       const c = el('div', 'engin');
       const d = el('span', 'dessin');
       d.innerHTML = (self.MACHINES || {})[m] || ''; // nos propres dessins (icones.js)
-      c.append(d, trois(fr, en, hi));
+      c.append(d, langues(fr, en, hi, zh));
       engins.append(c);
     }
 
     const etapes = el('ol', 'etapes');
-    ETAPES.forEach(([picto, fr, en, hi], i) => {
+    ETAPES.forEach(([picto, fr, en, hi, zh], i) => {
       const li = el('li');
-      const n = el('span', 'num', String(i + 1));
+      const tete = el('div', 'tete-etape');
       const pic = el('span', 'picto');
       pic.innerHTML = PICTOS[picto];
-      li.append(n, pic, trois(fr, en, hi));
+      tete.append(el('span', 'num', String(i + 1)), pic);
+      li.append(tete, langues(fr, en, hi, zh));
       etapes.append(li);
     });
 
     const pied = el('footer', 'pied');
+    const hote = new URL(site.lien).host;
     pied.append(
-      trois('Pour le personnel de l’entreprise et les personnes extérieures (sous-traitants, visiteurs).',
+      langues('Pour le personnel de l’entreprise et les personnes extérieures (sous-traitants, visiteurs).',
         'For company staff and outside people (subcontractors, visitors).',
-        'कंपनी के कर्मचारियों और बाहरी लोगों (सब-कॉन्ट्रैक्टर, आगंतुक) के लिए।'),
-      trois(`Sans QR : ouvrez ${new URL(site.lien).host} et tapez le code du site.`,
-        `Without QR: open ${new URL(site.lien).host} and type the site code.`,
-        `QR के बिना: ${new URL(site.lien).host} खोलें और साइट कोड लिखें।`));
+        'कंपनी के कर्मचारियों और बाहरी लोगों (सब-कॉन्ट्रैक्टर, आगंतुक) के लिए।',
+        '适用于本公司员工和外部人员（分包商、访客）。'),
+      langues(`Sans QR : ouvrez ${hote} et tapez le code du site.`, `Without QR: open ${hote} and type the site code.`,
+        `QR के बिना: ${hote} खोलें और साइट कोड लिखें।`, `没有二维码：打开 ${hote}，输入工地代码。`));
     p.append(tete, titre, lieu, centre, engins, etapes, pied);
     return p;
   }

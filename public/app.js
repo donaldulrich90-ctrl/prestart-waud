@@ -4,7 +4,7 @@
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
   const app = $('#app');
-  // Langue de l'appli (français, anglais, hindi) : textes traduits, valeurs enregistrées toujours en français
+  // Langue de l'appli (français, anglais, hindi, chinois) : textes traduits, valeurs enregistrées toujours en français
   const L = () => self.PrestartLangue;
   const t = (s, v) => (L() ? L().t(s, v) : s);
 
