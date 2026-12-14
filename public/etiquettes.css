@@ -1,0 +1,47 @@
+/* Étiquettes QR des engins : planche A4 de 8 étiquettes de 105 × 74 mm (2 colonnes, 4 rangées) */
+@page { size: A4 portrait; margin: 0; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #e9ecef; color: #10161d;
+  font-family: "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Nirmala UI", Mangal, "Noto Sans CJK SC", "Microsoft YaHei", "PingFang SC", Arial, sans-serif; }
+.barre-impression { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center;
+  padding: 10px 16px; background: #061b15; color: #fff; font-size: 15px; }
+.barre-impression .infos { display: flex; flex-direction: column; gap: 2px; flex: 1 1 320px; }
+.barre-impression .conseil { font-size: 12.5px; opacity: .8; }
+.barre-impression label { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.barre-impression select { font: inherit; padding: 4px 6px; border-radius: 6px; border: 0; }
+.barre-impression button { font: inherit; font-weight: 700; padding: 8px 18px; border-radius: 10px; border: 0; background: #f5b800; color: #111; cursor: pointer; }
+.barre-impression button:disabled { opacity: .5; cursor: default; }
+#pages { padding: 16px 0; }
+.page { width: 210mm; height: 297mm; margin: 0 auto 16px; background: #fff; display: grid; grid-template-columns: 105mm 105mm;
+  grid-template-rows: repeat(4, 74.25mm); box-shadow: 0 2px 14px rgba(0,0,0,.15); overflow: hidden; }
+.etiquette { padding: 6mm 6mm 5mm 7mm; display: flex; flex-direction: column; gap: 2mm; border: .2mm dashed #d5d5d5; overflow: hidden; min-width: 0; }
+.etiquette.vide { border-color: transparent; }
+.tete { display: flex; justify-content: space-between; align-items: center; gap: 3mm; height: 9mm; padding-bottom: 1.5mm; border-bottom: .3mm solid #e2e2e2; }
+.marque { display: flex; align-items: center; gap: 2mm; min-width: 0; }
+.logo-client { max-height: 7.5mm; max-width: 26mm; object-fit: contain; }
+.nom-client { font-size: 8.5pt; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.par-ge { display: flex; align-items: center; gap: 1mm; font-size: 6pt; color: #666; white-space: nowrap; flex: none; }
+.par-ge img { height: 4.5mm; }
+.corps { flex: 1; min-height: 0; display: flex; align-items: center; gap: 4mm; }
+.qr { width: 44mm; height: 44mm; flex: none; }
+.qr svg { width: 100%; height: 100%; display: block; }
+.infos { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1mm; }
+.prestart { font-size: 8pt; font-weight: 800; letter-spacing: 2px; color: #061b15; }
+.numero { font-size: 26pt; font-weight: 900; line-height: 1.05; white-space: nowrap; overflow: hidden; color: #10161d; }
+.type { display: flex; align-items: center; gap: 1.5mm; font-size: 7.5pt; font-weight: 700; color: var(--acc, #061b15); line-height: 1.2; }
+.type .dessin { width: 11mm; height: 7mm; flex: none; display: block; }
+.type .dessin svg { width: 100%; height: 100%; display: block; }
+.site { font-size: 7pt; color: #444; }
+.consigne { margin-top: 1mm; padding-top: 1.2mm; border-top: .3mm solid #e2e2e2; display: flex; flex-direction: column; gap: .2mm; font-size: 7pt; line-height: 1.25; }
+.consigne .l-fr { font-weight: 700; }
+.consigne .l-en, .consigne .l-hi, .consigne .l-zh { color: #333; }
+@media screen {
+  .etiquette.vide { background: repeating-linear-gradient(45deg, #fafbfc, #fafbfc 3mm, #f1f3f5 3mm, #f1f3f5 6mm); }
+}
+@media print {
+  body { background: #fff; }
+  .barre-impression { display: none; }
+  #pages { padding: 0; }
+  .page { margin: 0; box-shadow: none; page-break-after: always; break-after: page; }
+  .page:last-child { page-break-after: auto; break-after: auto; }
+}

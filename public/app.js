@@ -4,6 +4,9 @@
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
   const app = $('#app');
+  // Langue de l'appli (français, anglais, hindi, chinois) : textes traduits, valeurs enregistrées toujours en français
+  const L = () => self.PrestartLangue;
+  const t = (s, v) => (L() ? L().t(s, v) : s);
 
   function h(tag, attrs, ...enfants) {
     const el = document.createElement(tag);
@@ -65,7 +68,9 @@
     : Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('').replace(/(.{8})(.{4})(.{4})(.{4})(.{12})/, '$1-$2-$3-$4-$5'));
   const ICONE_MODE = '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12 H9 L16 6 V26 L9 20 H4 Z" fill="currentColor"/><path d="M20.5 11.5 A6 6 0 0 1 20.5 20.5 M24 8 A11 11 0 0 1 24 24"/></svg>';
   const LIBELLE = { APTE: 'Apte', RESERVE: 'Apte sous réserve', INAPTE: 'Inapte', ATTENTE: 'En attente', ERREUR: 'Refusée' };
-  const dateFr = (iso) => { try { return new Date(iso).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }); } catch { return iso; } };
+  const libelle = (statut) => t(LIBELLE[statut] || statut);
+  const dateFr = (iso) => { try { return new Date(iso).toLocaleString(L() ? L().locale() : 'fr-FR', { dateStyle: 'short', timeStyle: 'short' }); } catch { return iso; } };
+  const tServeur = (m) => (L() ? L().serveur(m) : m);
 
   async function reduirePhoto(fichier, max = 1024, qualite = 0.7) {
     const url = URL.createObjectURL(fichier);
@@ -82,11 +87,11 @@
 
   function zonePhoto(etat, id, siChange) {
     etat.photos ||= {};
-    const apercu = h('img', { class: 'photo-apercu', alt: 'Photo du défaut', hidden: !etat.photos[id] });
+    const apercu = h('img', { class: 'photo-apercu', alt: t('Photo du défaut'), hidden: !etat.photos[id] });
     if (etat.photos[id]) apercu.src = etat.photos[id];
     const entree = h('input', { type: 'file', accept: 'image/*', capture: 'environment', hidden: true });
     const bouton = h('button', { class: 'btn petit', type: 'button', onclick: () => entree.click() },
-      etat.photos[id] ? 'Reprendre la photo' : 'Ajouter une photo');
+      t(etat.photos[id] ? 'Reprendre la photo' : 'Ajouter une photo'));
     entree.addEventListener('change', async () => {
       const fichier = entree.files && entree.files[0];
       entree.value = '';
@@ -95,14 +100,15 @@
         etat.photos[id] = await reduirePhoto(fichier);
         apercu.src = etat.photos[id];
         apercu.hidden = false;
-        bouton.textContent = 'Reprendre la photo';
+        bouton.textContent = t('Reprendre la photo');
         siChange();
-      } catch { bouton.textContent = 'Photo illisible : réessayer'; }
+      } catch { bouton.textContent = t('Photo illisible : réessayer'); }
     });
     return h('div', { class: 'photo-zone' }, bouton, entree, apercu);
   }
 
-  let FICHES = null;
+  let FICHES = null; // fiches affichées (traduites) ; FICHES_BRUTES : fiches d'origine, valeurs en français
+  let FICHES_BRUTES = null;
   let synchroEnCours = false;
   let etatAffiche = 'actif';
   // Téléphone activé par le code du chef : jeton (secret) et réglages de l'entreprise (logo, site, engins, abonnement).
@@ -160,7 +166,7 @@
     const p = $('#puce-reseau');
     const enLigne = navigator.onLine;
     p.className = `puce ${enLigne ? 'en-ligne' : 'hors-ligne'}`;
-    p.textContent = enLigne ? 'En ligne' : 'Hors ligne';
+    p.textContent = t(enLigne ? 'En ligne' : 'Hors ligne');
   }
 
   async function majAttente() {
@@ -168,7 +174,7 @@
     try { n = (await base.tout('attente')).length; } catch { /* IndexedDB indisponible */ }
     const p = $('#puce-attente');
     p.hidden = n === 0;
-    p.textContent = `${n} à envoyer`;
+    p.textContent = t('{n} à envoyer', { n });
     return n;
   }
 
@@ -244,67 +250,176 @@
     if (self.PRESTART_DEMO || estInstallee()) return;
     if (invitation) {
       zone.append(h('div', { class: 'installer' },
-        h('div', {}, h('strong', { text: 'Installer l’appli sur cet appareil' }),
-          h('span', { text: 'Elle s’ouvre ensuite comme une appli, même sans réseau.' })),
+        h('div', {}, h('strong', { text: t('Installer l’appli sur cet appareil') }),
+          h('span', { text: t('Elle s’ouvre ensuite comme une appli, même sans réseau.') })),
         h('button', { class: 'btn noir', type: 'button', onclick: async () => {
           const inv = invitation;
           invitation = null;
           inv.prompt();
           await inv.userChoice.catch(() => null);
           majInstallation();
-        } }, 'Installer')));
+        } }, t('Installer'))));
     } else if (estIOS()) {
       zone.append(h('div', { class: 'installer' },
-        h('div', {}, h('strong', { text: 'Installer l’appli sur cet iPhone ou iPad' }),
-          h('span', { text: 'Dans Safari : bouton Partager, puis « Sur l’écran d’accueil ».' }))));
+        h('div', {}, h('strong', { text: t('Installer l’appli sur cet iPhone ou iPad') }),
+          h('span', { text: t('Dans Safari : bouton Partager, puis « Sur l’écran d’accueil ».') }))));
     }
   }
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); invitation = e; majInstallation(); });
   window.addEventListener('appinstalled', () => { invitation = null; majInstallation(); });
 
   // ---------------------------------------------------------------- activation du téléphone
-  function porteActivation(suite, message) {
+  // Le QR de l'affiche du site ouvre l'appli avec le code du site (/?site=123456) : personnel de l'entreprise
+  // ou personne extérieure (sous-traitant, visiteur), chaque téléphone activé compte dans l'abonnement.
+  const codeQr = () => { try { const c = new URLSearchParams(location.search).get('site') || ''; return /^\d{6}$/.test(c) ? c : ''; } catch { return ''; } };
+  const oublierQr = () => { try { if (location.search) history.replaceState(null, '', '/'); } catch { /* rien */ } };
+
+  function porteActivation(suite, message, { deja = null } = {}) {
     majMarque();
+    rafraichir = () => porteActivation(suite, message, { deja });
     app.replaceChildren();
+    const depuisQr = codeQr();
     const code = h('input', { class: 'code-activation', type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code',
-      maxlength: '7', placeholder: '000000', 'aria-label': 'Code à 6 chiffres' });
-    const nom = h('input', { type: 'text', maxlength: '60', autocomplete: 'off', placeholder: 'Ex. Ouedraogo Issa, ou Téléphone LV-07',
-      'aria-label': 'Nom du téléphone ou de l’opérateur' });
+      maxlength: '7', placeholder: '000000', 'aria-label': t('Code à 6 chiffres') });
+    if (depuisQr) code.value = depuisQr;
+    const nom = h('input', { type: 'text', maxlength: '60', autocomplete: 'off', placeholder: t('Ex. Ouedraogo Issa, ou Téléphone LV-07'),
+      'aria-label': t('Votre nom') });
+    const societe = h('input', { type: 'text', maxlength: '60', autocomplete: 'organization', placeholder: t('Ex. TRANSPORTS SAWADOGO'),
+      'aria-label': t('Votre entreprise') });
+    const zoneSociete = h('div', { class: 'champ', hidden: true }, h('label', { class: 'aide', text: t('Votre entreprise') }), societe);
+    let exterieur = false;
+    const groupe = h('div', { class: 'segments', role: 'group', 'aria-label': t('Qui utilise ce téléphone ?') });
+    for (const [val, lib] of [[false, 'Personnel de l’entreprise'], [true, 'Personne extérieure (sous-traitant, visiteur)']]) {
+      const b = h('button', { type: 'button', 'aria-pressed': String(val === exterieur), onclick: () => {
+        exterieur = val;
+        for (const x of groupe.children) x.setAttribute('aria-pressed', String(x === b));
+        zoneSociete.hidden = !exterieur;
+        if (exterieur) societe.focus();
+      } }, t(lib));
+      groupe.append(b);
+    }
     const msg = h('p', { class: 'aide', role: 'alert' }, message || '');
-    const bouton = h('button', { class: 'btn noir', type: 'button' }, 'Activer ce téléphone');
+    const bouton = h('button', { class: 'btn noir', type: 'button' }, t('Activer ce téléphone'));
     const valider = async () => {
       const c = code.value.replace(/\D/g, '');
-      if (c.length !== 6) { msg.textContent = 'Le code a 6 chiffres.'; code.focus(); return; }
-      if (!navigator.onLine) { msg.textContent = 'Il faut du réseau pour activer le téléphone (une seule fois).'; return; }
+      if (c.length !== 6) { msg.textContent = t('Le code a 6 chiffres.'); code.focus(); return; }
+      if (exterieur && !societe.value.trim()) { msg.textContent = t('Indiquez votre entreprise.'); societe.focus(); return; }
+      if (!navigator.onLine) { msg.textContent = t('Il faut du réseau pour activer le téléphone (une seule fois).'); return; }
       bouton.disabled = true;
       try {
-        const r = await fetch('/api/appareil/activer', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ code: c, nom: nom.value.trim() }) });
+        const entetes = { 'Content-Type': 'application/json' };
+        if (jeton()) entetes['X-Appareil'] = jeton(); // téléphone déjà activé : il passe sur ce site
+        const r = await fetch('/api/appareil/activer', { method: 'POST', headers: entetes,
+          body: JSON.stringify({ code: c, nom: nom.value.trim(), exterieur, societe: exterieur ? societe.value.trim() : '' }) });
         const j = await r.json().catch(() => ({}));
-        if (!r.ok) { msg.textContent = j.erreur || 'Activation impossible.'; return; }
-        stock.ecrire('jeton-appareil', j.jeton);
+        if (!r.ok) {
+          msg.textContent = j.code === 'limite' ? t('Plus de place pour un nouveau téléphone dans l’abonnement de l’entreprise : demandez au chef d’en libérer un.')
+            : tServeur(j.erreur) || t('Activation impossible.');
+          return;
+        }
+        if (j.jeton) stock.ecrire('jeton-appareil', j.jeton);
         stock.ecrire('appareil', { entreprise: j.entreprise, site: j.site, telephone: j.telephone, abonnement: { etat: 'actif' }, engins: [] });
+        oublierQr();
         await chargerReglages();
         majMarque();
         suite();
-      } catch { msg.textContent = 'Pas de réseau : réessayez.'; } finally { bouton.disabled = false; }
+      } catch { msg.textContent = t('Pas de réseau : réessayez.'); } finally { bouton.disabled = false; }
     };
     bouton.addEventListener('click', valider);
     code.addEventListener('keydown', (e) => { if (e.key === 'Enter') valider(); });
     app.append(h('div', { class: 'porte' },
-      h('h1', { text: 'Activer ce téléphone' }),
-      h('p', { text: 'Tapez le code à 6 chiffres donné par votre chef. Il n’est demandé qu’une fois sur ce téléphone.' }),
+      L() ? L().selecteur(changerLangue, { grand: true }) : null,
+      h('h1', { text: t('Activer ce téléphone') }),
+      !deja && scanEnAttente() ? h('p', { class: 'note-scan' }, t('Étiquette de l’engin lue. Activez d’abord ce téléphone avec le code du site (affiche QR du site, ou code donné par votre chef) : la fiche de l’engin s’ouvrira ensuite.')) : null,
+      deja ? h('p', { class: 'note-brouillon' }, t('Ce téléphone est déjà activé pour {e} ({s}). Activez-le ici pour le passer sur ce site.', deja), ' ',
+        h('button', { class: 'btn petit', type: 'button', onclick: () => { oublierQr(); suite(); } }, t('Garder l’activation actuelle'))) : null,
+      h('p', { text: t(depuisQr ? 'Code du site lu sur l’affiche. Il n’est demandé qu’une fois sur ce téléphone.'
+        : 'Tapez le code à 6 chiffres donné par votre chef, ou scannez le QR code de l’affiche du site. Il n’est demandé qu’une fois sur ce téléphone.') }),
       code,
-      h('label', { class: 'aide', text: 'Nom du téléphone ou de l’opérateur (facultatif)' }), nom,
+      h('label', { class: 'aide', text: t('Qui utilise ce téléphone ?') }), groupe, zoneSociete,
+      h('label', { class: 'aide', text: t('Votre nom (facultatif)') }), nom,
       msg, bouton,
-      h('p', { class: 'aide' }, 'Vous êtes chef ? ', h('a', { href: '/superviseur' }, 'Espace chef'))));
-    code.focus();
+      h('p', { class: 'aide' }, t('Chaque téléphone activé compte dans l’abonnement de l’entreprise.')),
+      h('p', { class: 'aide' }, `${t('Vous êtes chef ?')} `, h('a', { href: '/superviseur' }, t('Espace chef')))));
+    (depuisQr ? nom : code).focus();
+  }
+
+  // ---------------------------------------------------------------- étiquette QR collée sur l'engin
+  // Elle ouvre l'appli avec /?e=<code> : la fiche de cet engin s'ouvre, l'engin déjà choisi, même hors connexion
+  // (les codes viennent avec la liste des engins du téléphone). Téléphone pas encore activé : le scan est gardé
+  // 30 minutes, le temps d'activer le téléphone avec le code du site ; la fiche de l'engin s'ouvre ensuite.
+  const codeEnginQr = () => { try { const c = new URLSearchParams(location.search).get('e') || ''; return /^[a-z0-9]{6,16}$/.test(c) ? c : ''; } catch { return ''; } };
+  const scanEnAttente = () => { const s = stock.lire('engin-scanne', null); return s && s.code && Date.now() - (s.le || 0) < 30 * 60_000 ? s : null; };
+  const enginDuCode = (code) => ((reglages() || {}).engins || []).find((g) => g.qr === code && FICHES[g.categorie]);
+
+  function ouvrirEngin(g) {
+    if (stock.lire('mode-simple', false) && self.PrestartSimple) self.PrestartSimple.ouvrir(g.categorie, { engin: g.numero });
+    else ouvrirFiche(g.categorie, { engin: g.numero });
+  }
+
+  // Vrai si l'étiquette scannée a ouvert un écran (la fiche de l'engin, ou l'explication s'il n'est pas sur ce téléphone).
+  function ouvrirEnginScanne() {
+    const s = scanEnAttente();
+    stock.effacer('engin-scanne');
+    if (!s || abonnement().etat === 'bloque') return false;
+    const g = enginDuCode(s.code);
+    if (g) ouvrirEngin(g); else enginIntrouvable(s.code);
+    return true;
+  }
+
+  async function enginIntrouvable(code) {
+    rafraichir = () => enginIntrouvable(code);
+    window.scrollTo(0, 0);
+    app.replaceChildren();
+    const texte = h('p', { role: 'status' }, t('Recherche de l’engin…'));
+    app.append(h('div', { class: 'porte' }, h('h1', { text: t('Engin pas trouvé sur ce téléphone') }), texte,
+      h('button', { class: 'btn noir', type: 'button', onclick: accueil }, t('Choisir l’engin dans la liste'))));
+    if (!navigator.onLine) {
+      texte.textContent = t('Cet engin n’est pas dans la liste de ce téléphone. Avec du réseau, la liste se met à jour : scannez de nouveau l’étiquette, ou choisissez l’engin dans la liste.');
+      return;
+    }
+    try {
+      const r = await fetch(`/api/appareil/engin?e=${encodeURIComponent(code)}`, { cache: 'no-store', headers: { 'X-Appareil': jeton() } });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.ici) { // liste du téléphone pas encore à jour
+        await chargerReglages();
+        const g = enginDuCode(code);
+        if (g) { ouvrirEngin(g); return; }
+      }
+      if (r.ok && !j.actif) texte.textContent = t('L’engin {n} est retiré du service : prévenez votre chef.', { n: j.numero });
+      else if (r.ok && j.site) {
+        texte.textContent = t('L’engin {n} est enregistré sur le site {s}. Demandez à votre chef de le rattacher à votre site, ou scannez l’affiche QR du site {s}.', { n: j.numero, s: j.site.nom });
+      } else if (r.status === 404) texte.textContent = t('Cette étiquette n’est pas celle d’un engin de votre entreprise.');
+      else texte.textContent = tServeur(j.erreur) || t('Engin pas trouvé.');
+    } catch { texte.textContent = t('Pas de réseau : réessayez.'); }
+  }
+
+  // Changement de langue : les fiches et l'écran en cours sont réaffichés dans la nouvelle langue.
+  let rafraichir = null;
+  function changerLangue(code) {
+    if (!L()) return;
+    L().changer(code);
+    if (FICHES_BRUTES) FICHES = L().fiches(FICHES_BRUTES);
+    majMarque();
+    majReseau();
+    majAttente();
+    majLangueEntete();
+    if (rafraichir) rafraichir();
+  }
+  function majLangueEntete() {
+    const zone = $('.barre .etat');
+    if (!zone || !L()) return;
+    const ancien = $('#choix-langue', zone);
+    const sel = L().selecteur(changerLangue);
+    sel.id = 'choix-langue';
+    if (ancien) ancien.replaceWith(sel); else zone.prepend(sel);
   }
 
   // ---------------------------------------------------------------- accueil
   function nbPoints(f) { return f.sections.reduce((n, s) => n + s.items.length, 0); }
 
   function accueil() {
+    rafraichir = accueil;
     window.scrollTo(0, 0);
     majAttente();
     app.replaceChildren();
@@ -316,40 +431,40 @@
     etatAffiche = ab.etat;
     if (ab.etat === 'grace') {
       const reste = ab.jusquau ? Math.max(1, Math.round((Date.parse(ab.jusquau) - Date.parse(dateDuJour())) / 86_400_000) + 1) : null;
-      app.append(h('div', { class: 'bandeau-abonnement grace', role: 'alert' }, h('strong', { text: 'Abonnement terminé. ' }),
-        reste ? `Encore ${reste} jour${reste > 1 ? 's' : ''} d’utilisation. ` : '', 'Prévenez votre responsable.'));
+      app.append(h('div', { class: 'bandeau-abonnement grace', role: 'alert' }, h('strong', { text: `${t('Abonnement terminé.')} ` }),
+        reste ? `${t(reste > 1 ? 'Encore {n} jours d’utilisation.' : 'Encore {n} jour d’utilisation.', { n: reste })} ` : '', t('Prévenez votre responsable.')));
     }
     if (ab.etat === 'bloque') {
-      app.append(h('div', { class: 'bandeau-abonnement bloque', role: 'alert' }, h('strong', { text: 'Abonnement suspendu. ' }),
-        'Contactez GOOD ENGINEERS. En attendant, utilisez les fiches papier.'));
+      app.append(h('div', { class: 'bandeau-abonnement bloque', role: 'alert' }, h('strong', { text: `${t('Abonnement suspendu.')} ` }),
+        t('Contactez GOOD ENGINEERS. En attendant, utilisez les fiches papier.')));
     }
     if (ab.etat !== 'bloque') app.append(h('div', { class: `mode-bascule${simple ? ' actif' : ''}` },
       h('span', { class: 'mode-icone', svg: ICONE_MODE }),
-      h('div', { class: 'mode-texte' }, h('strong', { text: 'Mode images et voix' }),
-        h('span', { text: simple ? 'Activé : un point par écran, gros boutons, consignes lues à voix haute.'
-          : 'Pour les opérateurs qui lisent peu : un point par écran, gros boutons, voix.' })),
+      h('div', { class: 'mode-texte' }, h('strong', { text: t('Mode images et voix') }),
+        h('span', { text: t(simple ? 'Activé : un point par écran, gros boutons, consignes lues à voix haute.'
+          : 'Pour les opérateurs qui lisent peu : un point par écran, gros boutons, voix.') })),
       h('div', { class: 'mode-actions' },
         simple ? self.PrestartSimple.choixLangue() : null,
         simple ? h('button', { class: 'btn petit', type: 'button', 'aria-pressed': String(voixActive),
-          onclick: () => { stock.ecrire('voix', !voixActive); accueil(); } }, voixActive ? 'Voix : oui' : 'Voix : non') : null,
+          onclick: () => { stock.ecrire('voix', !voixActive); accueil(); } }, t(voixActive ? 'Voix : oui' : 'Voix : non')) : null,
         h('button', { class: `btn petit${simple ? ' noir' : ''}`, type: 'button', 'aria-pressed': String(simple),
-          onclick: () => { stock.ecrire('mode-simple', !simple); accueil(); } }, simple ? 'Désactiver' : 'Activer'))));
-    if (ab.etat !== 'bloque') app.append(h('h1', { class: 'titre-page', text: simple ? 'Choisis ton engin' : 'Nouvelle fiche de pré-démarrage' }));
-    if (simple && ab.etat !== 'bloque') self.PrestartSimple.voix.dire(self.PrestartSimple.PHRASES.accueil, 'accueil');
+          onclick: () => { stock.ecrire('mode-simple', !simple); accueil(); } }, t(simple ? 'Désactiver' : 'Activer')))));
+    if (ab.etat !== 'bloque') app.append(h('h1', { class: 'titre-page', text: t(simple ? 'Choisis ton engin' : 'Nouvelle fiche de pré-démarrage') }));
+    if (simple && ab.etat !== 'bloque') self.PrestartSimple.voix.dire(self.PrestartSimple.phrase('accueil'), 'accueil');
     const types = h('div', { class: `types${simple ? ' grands' : ''}`, hidden: ab.etat === 'bloque' });
     for (const f of Object.values(FICHES)) {
       const brouillon = stock.lire(`brouillon-${f.id}`, null);
       types.append(h('button', { class: 'type', type: 'button', style: `--acc:${f.accent}`, onclick: () => (simple ? self.PrestartSimple.ouvrir(f.id) : ouvrirFiche(f.id)) },
         h('span', { class: 'type-dessin', svg: (self.MACHINES || {})[f.machine] || '' }),
         h('span', { class: 'type-nom', text: f.title }),
-        h('span', { class: 'type-nb' }, `${nbPoints(f)} points`, brouillon ? h('span', { class: 'brouillon' }, ' · brouillon en cours') : null)));
+        h('span', { class: 'type-nb' }, t('{n} points', { n: nbPoints(f) }), brouillon ? h('span', { class: 'brouillon' }, ` · ${t('brouillon en cours')}`) : null)));
     }
     app.append(types);
-    const attente = h('section', { class: 'bloc' }, h('h2', { text: 'À envoyer' }), h('div', { id: 'liste-attente' }));
-    const recentes = h('section', { class: 'bloc' }, h('h2', { text: 'Dernières fiches envoyées depuis ce téléphone' }), h('div', { id: 'liste-envoyees' }));
+    const attente = h('section', { class: 'bloc' }, h('h2', { text: t('À envoyer') }), h('div', { id: 'liste-attente' }));
+    const recentes = h('section', { class: 'bloc' }, h('h2', { text: t('Dernières fiches envoyées depuis ce téléphone') }), h('div', { id: 'liste-envoyees' }));
     const tel = reglages();
     app.append(attente, recentes, h('p', { class: 'lien-sup' },
-      tel && tel.telephone ? `${tel.telephone.nom} · ` : '', h('a', { href: '/superviseur' }, 'Espace chef')));
+      tel && tel.telephone ? `${tel.telephone.nom} · ` : '', h('a', { href: '/superviseur' }, t('Espace chef'))));
     remplirListes();
   }
 
@@ -361,33 +476,33 @@
     try { [attente, envoyees] = await Promise.all([base.tout('attente'), base.tout('envoyees')]); } catch { /* rien */ }
     const ligne = (f, statut, detail) => h('li', {},
       h('div', { class: 'quoi' }, h('strong', { text: f.resume || '' }), h('span', { text: detail })),
-      h('span', { class: `statut ${statut}`, text: LIBELLE[statut] || statut }),
+      h('span', { class: `statut ${statut}`, text: libelle(statut) }),
       statut === 'ERREUR' ? h('button', { class: 'btn petit', type: 'button', onclick: async () => {
         await base.suppr('attente', f.id); await majAttente(); remplirListes();
-      } }, 'Supprimer') : null);
+      } }, t('Supprimer')) : null);
     zoneA.replaceChildren();
-    if (!attente.length) zoneA.append(h('p', { class: 'vide', text: 'Rien en attente : toutes les fiches sont parties.' }));
+    if (!attente.length) zoneA.append(h('p', { class: 'vide', text: t('Rien en attente : toutes les fiches sont parties.') }));
     else {
       zoneA.append(h('ul', { class: 'liste' }, attente.sort((a, b) => b.rempli_le.localeCompare(a.rempli_le))
-        .map((f) => ligne(f, f.erreur ? 'ERREUR' : 'ATTENTE', f.erreur ? f.erreur : `Remplie le ${dateFr(f.rempli_le)}`))));
-      zoneA.append(h('p', { class: 'aide' }, navigator.onLine ? 'Envoi automatique en cours…' : 'Hors ligne : les fiches partiront dès que le réseau revient.'));
+        .map((f) => ligne(f, f.erreur ? 'ERREUR' : 'ATTENTE', f.erreur ? tServeur(f.erreur) : t('Remplie le {d}', { d: dateFr(f.rempli_le) })))));
+      zoneA.append(h('p', { class: 'aide' }, t(navigator.onLine ? 'Envoi automatique en cours…' : 'Hors ligne : les fiches partiront dès que le réseau revient.')));
       const bouton = h('button', { class: 'btn petit', type: 'button', onclick: async () => {
         bouton.disabled = true;
         // une fiche refusée (engin pas encore enregistré, par exemple) est retentée : le chef a pu corriger entre-temps
         for (const f of attente) if (f.erreur) { delete f.erreur; await base.mettre('attente', f); }
         await synchroniser(); remplirListes();
-      } }, 'Envoyer maintenant');
+      } }, t('Envoyer maintenant'));
       zoneA.append(h('p', {}, bouton));
     }
     zoneE.replaceChildren();
     envoyees.sort((a, b) => b.rempli_le.localeCompare(a.rempli_le));
-    if (!envoyees.length) zoneE.append(h('p', { class: 'vide', text: 'Aucune fiche envoyée pour l’instant.' }));
-    else zoneE.append(h('ul', { class: 'liste' }, envoyees.slice(0, 15).map((f) => ligne(f, f.statut, `Remplie le ${dateFr(f.rempli_le)}`))));
+    if (!envoyees.length) zoneE.append(h('p', { class: 'vide', text: t('Aucune fiche envoyée pour l’instant.') }));
+    else zoneE.append(h('ul', { class: 'liste' }, envoyees.slice(0, 15).map((f) => ligne(f, f.statut, t('Remplie le {d}', { d: dateFr(f.rempli_le) })))));
   }
 
   // ---------------------------------------------------------------- signature
   function zoneSignature(siChange) {
-    const cv = h('canvas', { class: 'signature', width: 700, height: 220, 'aria-label': 'Zone de signature : signer avec le doigt' });
+    const cv = h('canvas', { class: 'signature', width: 700, height: 220, 'aria-label': t('Zone de signature : signer avec le doigt') });
     const ctx = cv.getContext('2d');
     const regler = () => { ctx.lineWidth = 3.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#1a1f26'; };
     regler();
@@ -431,13 +546,22 @@
     return champs;
   }
 
-  function ouvrirFiche(type) {
+  // engin : numéro lu sur l'étiquette QR de l'engin (déjà choisi dans la fiche)
+  function ouvrirFiche(type, { engin = '' } = {}) {
     const f = FICHES[type];
-    const brouillon = stock.lire(`brouillon-${type}`, null);
+    const cleEngin = (f.fields.find((c) => c.role === 'equipement') || {}).key;
+    let brouillon = stock.lire(`brouillon-${type}`, null);
+    // étiquette d'un autre engin que celui du brouillon : fiche neuve pour l'engin scanné
+    if (engin && brouillon && brouillon.champs && brouillon.champs[cleEngin] && brouillon.champs[cleEngin] !== engin) {
+      stock.effacer(`brouillon-${type}`);
+      brouillon = null;
+    }
     const etat = brouillon && brouillon.type === type ? brouillon
       : { id: uuid(), type, champs: valeursParDefaut(f), reponses: {}, defauts: {}, photos: {}, commentaire: '', signature: '' };
+    if (engin && cleEngin) { etat.champs[cleEngin] = engin; etat.scan = engin; }
     let minuterie = null;
     const sauver = () => { clearTimeout(minuterie); minuterie = setTimeout(() => stock.ecrire(`brouillon-${type}`, etat), 300); };
+    rafraichir = () => { clearTimeout(minuterie); stock.ecrire(`brouillon-${type}`, etat); ouvrirFiche(type); };
 
     window.scrollTo(0, 0);
     app.replaceChildren();
@@ -451,27 +575,30 @@
       progres.textContent = `${ev.total - ev.manquants} / ${ev.total}`;
       if (ev.manquants) {
         resultat.className = 'resultat';
-        resultat.replaceChildren(h('strong', { text: `${ev.manquants} point(s) à contrôler` }),
-          ev.critiques ? `Déjà ${ev.critiques} point critique non conforme : l’engin ne pourra pas démarrer.` : 'Le résultat s’affiche quand tous les points ont une réponse.');
+        resultat.replaceChildren(h('strong', { text: t('{n} point(s) à contrôler', { n: ev.manquants }) }),
+          ev.critiques ? t('Déjà {n} point critique non conforme : l’engin ne pourra pas démarrer.', { n: ev.critiques }) : t('Le résultat s’affiche quand tous les points ont une réponse.'));
       } else {
         resultat.className = `resultat ${ev.statut}`;
-        const texte = { APTE: 'Tous les points sont conformes ou sans objet : démarrage autorisé.',
-          RESERVE: `${ev.nc} point(s) non conforme(s), aucun critique : démarrage seulement avec l’accord du superviseur.`,
-          INAPTE: `${ev.critiques} point(s) critique(s) non conforme(s) : engin interdit de démarrer. Consigner et prévenir la maintenance.` };
-        resultat.replaceChildren(h('strong', { text: LIBELLE[ev.statut] }), texte[ev.statut]);
+        const texte = { APTE: t('Tous les points sont conformes ou sans objet : démarrage autorisé.'),
+          RESERVE: t('{n} point(s) non conforme(s), aucun critique : démarrage seulement avec l’accord du superviseur.', { n: ev.nc }),
+          INAPTE: t('{n} point(s) critique(s) non conforme(s) : engin interdit de démarrer. Consigner et prévenir la maintenance.', { n: ev.critiques }) };
+        resultat.replaceChildren(h('strong', { text: libelle(ev.statut) }), texte[ev.statut]);
       }
       sauver();
     };
 
     // En-tête
     app.append(h('div', { class: 'fiche-tete', style: `--acc:${f.accent}` },
-      h('button', { class: 'retour', type: 'button', onclick: accueil }, '← Accueil'),
+      h('button', { class: 'retour', type: 'button', onclick: accueil }, `← ${t('Accueil')}`),
       h('h1', { text: f.title }), progres));
     const form = h('form', { class: 'fiche', style: `--acc:${f.accent};--tint:${f.tint}`, novalidate: true });
     app.append(form);
     if (brouillon) {
-      form.append(h('div', { class: 'note-brouillon' }, 'Brouillon repris. ',
-        h('button', { class: 'btn petit', type: 'button', onclick: () => { stock.effacer(`brouillon-${type}`); ouvrirFiche(type); } }, 'Recommencer à zéro')));
+      form.append(h('div', { class: 'note-brouillon' }, `${t('Brouillon repris.')} `,
+        h('button', { class: 'btn petit', type: 'button', onclick: () => { stock.effacer(`brouillon-${type}`); ouvrirFiche(type, { engin: etat.scan || '' }); } }, t('Recommencer à zéro'))));
+    }
+    if (etat.scan && etat.champs[cleEngin] === etat.scan) {
+      form.append(h('div', { class: 'note-scan', role: 'status' }, t('Engin scanné : {n}', { n: etat.scan })));
     }
 
     // Informations
@@ -485,28 +612,30 @@
         const liste = enginsDe(f.id);
         saisie = h('select', { id, onchange: (e) => {
           etat.champs[c.key] = e.target.value;
+          const note = $('.note-scan', form);
+          if (note) note.hidden = e.target.value !== etat.scan;
           appliquerModele(liste.find((g) => g.numero === e.target.value));
           blocsChamps[c.key].classList.remove('invalide');
           sauver();
-        } }, h('option', { value: '' }, liste.length ? 'Choisir l’engin…' : 'Aucun engin enregistré pour ce type'),
+        } }, h('option', { value: '' }, t(liste.length ? 'Choisir l’engin…' : 'Aucun engin enregistré pour ce type')),
         liste.map((g) => h('option', { value: g.numero }, g.modele ? `${g.numero} · ${g.modele}` : g.numero)));
         saisie.value = liste.some((g) => g.numero === etat.champs[c.key]) ? etat.champs[c.key] : '';
         etat.champs[c.key] = saisie.value;
         if (!liste.length) {
           blocsChamps[c.key] = h('div', { class: 'champ' }, lab, saisie,
-            h('p', { class: 'aide', text: 'Votre chef doit d’abord enregistrer ses engins dans l’espace chef.' }));
+            h('p', { class: 'aide', text: t('Votre chef doit d’abord enregistrer ses engins dans l’espace chef.') }));
           champsBloc.append(blocsChamps[c.key]);
           continue;
         }
       } else if (c.type === 'choice') {
         const groupe = h('div', { class: 'segments', role: 'group', 'aria-label': c.label });
         for (const o of c.options) {
-          const b = h('button', { type: 'button', 'aria-pressed': String(etat.champs[c.key] === o), onclick: () => {
+          const b = h('button', { type: 'button', 'data-v': o, 'aria-pressed': String(etat.champs[c.key] === o), onclick: () => {
             etat.champs[c.key] = o;
             for (const x of groupe.children) x.setAttribute('aria-pressed', String(x === b));
             blocsChamps[c.key].classList.remove('invalide');
             sauver();
-          } }, o);
+          } }, t(o));
           groupe.append(b);
         }
         saisie = groupe;
@@ -521,8 +650,8 @@
       champsBloc.append(blocsChamps[c.key]);
     }
     const site = (reglages() || {}).site;
-    form.append(h('section', { class: 'bloc' }, h('h2', { text: 'Informations' }), champsBloc,
-      site && site.nom ? h('p', { class: 'aide' }, `Site : ${site.nom}`) : null));
+    form.append(h('section', { class: 'bloc' }, h('h2', { text: t('Informations') }), champsBloc,
+      site && site.nom ? h('p', { class: 'aide' }, t('Site : {s}', { s: site.nom })) : null));
 
     // Le modèle de l'engin enregistré par le chef remplit le type d'engin (pelle, tombereau…).
     function appliquerModele(g) {
@@ -530,17 +659,19 @@
       for (const c of f.fields) {
         if (c.type !== 'choice' || c.key === 'shift' || !c.options.includes(g.modele)) continue;
         etat.champs[c.key] = g.modele;
-        for (const b of blocsChamps[c.key].querySelectorAll('.segments button')) b.setAttribute('aria-pressed', String(b.textContent === g.modele));
+        for (const b of blocsChamps[c.key].querySelectorAll('.segments button')) b.setAttribute('aria-pressed', String(b.dataset.v === g.modele));
         blocsChamps[c.key].classList.remove('invalide');
       }
     }
+
+    if (engin) { appliquerModele(enginsDe(f.id).find((g) => g.numero === engin)); sauver(); }
 
     // Rubriques et points
     for (const s of f.sections) {
       const grille = h('div', { class: 'points' });
       for (const it of s.items) {
         const rep = etat.reponses[it.id];
-        const defaut = h('textarea', { class: 'defaut', placeholder: 'Défaut constaté (facultatif)…', maxlength: '300',
+        const defaut = h('textarea', { class: 'defaut', placeholder: t('Défaut constaté (facultatif)…'), maxlength: '300',
           hidden: rep !== 'nc', oninput: (e) => { etat.defauts[it.id] = e.target.value; sauver(); } });
         defaut.value = etat.defauts[it.id] || '';
         const photo = zonePhoto(etat, it.id, sauver);
@@ -552,8 +683,8 @@
           h('div', { class: 'point-img', svg: (self.ICONS || {})[it.icon] || '' }));
         const choix = h('div', { class: 'choix', role: 'group', 'aria-label': it.title });
         const options = it.options
-          ? it.options.map((o) => [o, o, 'c-opt', o])
-          : [['ok', '✓', 'c-ok', 'Conforme'], ['nc', '✗', 'c-nc', 'Non conforme'], ['so', 'SO', 'c-so', 'Sans objet']];
+          ? it.options.map((o) => [o, t(o), 'c-opt', t(o)])
+          : [['ok', '✓', 'c-ok', t('Conforme')], ['nc', '✗', 'c-nc', t('Non conforme')], ['so', t('SO'), 'c-so', t('Sans objet')]];
         for (const [val, txt, cls, lib] of options) {
           choix.append(h('button', { type: 'button', class: cls, 'aria-pressed': String(rep === val), 'aria-label': `${it.title} : ${lib}`, title: lib,
             onclick: () => {
@@ -578,21 +709,21 @@
     }
 
     // Commentaires, résultat, signature
-    const comm = h('textarea', { class: 'zone-texte', id: 'commentaire', maxlength: '2000', placeholder: 'Défauts constatés, à qui ils ont été signalés…',
+    const comm = h('textarea', { class: 'zone-texte', id: 'commentaire', maxlength: '2000', placeholder: t('Défauts constatés, à qui ils ont été signalés…'),
       oninput: (e) => { etat.commentaire = e.target.value; sauver(); } });
     comm.value = etat.commentaire || '';
-    form.append(h('section', { class: 'bloc' }, h('h2', {}, h('label', { for: 'commentaire', text: 'Commentaires' })), comm));
+    form.append(h('section', { class: 'bloc' }, h('h2', {}, h('label', { for: 'commentaire', text: t('Commentaires') })), comm));
     form.append(resultat);
     const sig = zoneSignature(() => { etat.signature = sig.image(); sauver(); });
     sig.charger(etat.signature);
-    const role = f.roles && f.roles[0] ? f.roles[0].replace(/\s*\(.*\)$/, '') : 'Opérateur';
-    form.append(h('section', { class: 'bloc' }, h('h2', { text: `Signature : ${role}` }),
+    const role = f.roles && f.roles[0] ? f.roles[0].replace(/\s*\(.*\)$/, '') : t('Opérateur');
+    form.append(h('section', { class: 'bloc' }, h('h2', { text: t('Signature : {r}', { r: role }) }),
       h('div', { class: 'signature-boite' }, sig.canvas),
-      h('div', { class: 'signature-actions' }, h('span', { text: 'Signez avec le doigt dans le cadre.' }),
-        h('button', { class: 'btn petit', type: 'button', onclick: () => sig.effacer() }, 'Effacer'))));
+      h('div', { class: 'signature-actions' }, h('span', { text: t('Signez avec le doigt dans le cadre.') }),
+        h('button', { class: 'btn petit', type: 'button', onclick: () => sig.effacer() }, t('Effacer')))));
     form.append(message);
 
-    const bouton = h('button', { class: 'btn plein', type: 'button', style: `--acc:${f.accent}` }, 'Valider la fiche');
+    const bouton = h('button', { class: 'btn plein', type: 'button', style: `--acc:${f.accent}` }, t('Valider la fiche'));
     app.append(h('div', { class: 'envoyer-barre' }, bouton));
     maj();
 
@@ -605,7 +736,7 @@
         if (c.type === 'number' && etat.champs[c.key] && !/^-?\d+([.,]\d+)?$/.test(etat.champs[c.key])) {
           blocsChamps[c.key].classList.add('invalide');
           premier ||= blocsChamps[c.key];
-          erreurs.push(`${c.label} (nombre)`);
+          erreurs.push(t('{c} (nombre)', { c: c.label }));
           continue;
         }
         if (c.required && !String(etat.champs[c.key] || '').trim()) {
@@ -622,10 +753,10 @@
       }
       if (erreurs.length || ev.manquants || sig.estVide()) {
         const parts = [];
-        if (erreurs.length) parts.push(`à remplir : ${erreurs.join(', ')}`);
-        if (ev.manquants) parts.push(`${ev.manquants} point(s) sans réponse`);
-        if (sig.estVide()) parts.push('signature manquante');
-        message.textContent = `Fiche incomplète : ${parts.join(' ; ')}.`;
+        if (erreurs.length) parts.push(t('à remplir : {l}', { l: erreurs.join(', ') }));
+        if (ev.manquants) parts.push(t('{n} point(s) sans réponse', { n: ev.manquants }));
+        if (sig.estVide()) parts.push(t('signature manquante'));
+        message.textContent = t('Fiche incomplète : {l}.', { l: parts.join(' ; ') });
         message.hidden = false;
         (premier || message).scrollIntoView({ behavior: 'smooth', block: 'center' });
         return;
@@ -636,7 +767,7 @@
       try {
         fiche = await enregistrerFiche(f, etat, sig.image());
       } catch {
-        message.textContent = 'Impossible d’enregistrer la fiche sur ce téléphone (stockage plein ou bloqué).';
+        message.textContent = t('Impossible d’enregistrer la fiche sur ce téléphone (stockage plein ou bloqué).');
         message.hidden = false;
         bouton.disabled = false;
         return;
@@ -668,29 +799,30 @@
 
   // ---------------------------------------------------------------- confirmation
   async function confirmation(f, fiche, ev) {
+    rafraichir = null;
     window.scrollTo(0, 0);
     app.replaceChildren();
     const texte = {
-      APTE: 'Démarrage autorisé.',
-      RESERVE: 'Démarrage seulement avec l’accord du superviseur.',
-      INAPTE: 'Engin interdit de démarrer : consigner (cadenas + étiquette) et prévenir la maintenance.',
+      APTE: t('Démarrage autorisé.'),
+      RESERVE: t('Démarrage seulement avec l’accord du superviseur.'),
+      INAPTE: t('Engin interdit de démarrer : consigner (cadenas + étiquette) et prévenir la maintenance.'),
     };
-    const envoi = h('p', { class: 'envoi', role: 'status', text: 'Envoi en cours…' });
+    const envoi = h('p', { class: 'envoi', role: 'status', text: t('Envoi en cours…') });
     app.append(h('div', { class: `confirmation ${ev.statut}` },
-      h('div', { class: 'gros', text: LIBELLE[ev.statut] }), h('p', { text: texte[ev.statut] })));
+      h('div', { class: 'gros', text: libelle(ev.statut) }), h('p', { text: texte[ev.statut] })));
     const infos = h('section', { class: 'bloc' }, h('h2', { text: fiche.resume }));
     if (ev.pointsNc.length) {
-      infos.append(h('p', { class: 'aide', text: 'Points non conformes :' }),
+      infos.append(h('p', { class: 'aide', text: t('Points non conformes :') }),
         h('ul', {}, ev.pointsNc.map((it) => h('li', {}, it.crit ? '★ ' : '', it.title, fiche.defauts[it.id] ? ` : ${fiche.defauts[it.id]}` : ''))));
     }
     infos.append(envoi);
-    app.append(infos, h('p', {}, h('button', { class: 'btn noir', type: 'button', onclick: accueil }, 'Nouvelle fiche')));
+    app.append(infos, h('p', {}, h('button', { class: 'btn noir', type: 'button', onclick: accueil }, t('Nouvelle fiche'))));
     await synchroniser();
     let restante = true;
     try { restante = (await base.tout('attente')).some((x) => x.id === fiche.id); } catch { /* rien */ }
-    envoi.textContent = restante
+    envoi.textContent = t(restante
       ? 'Fiche enregistrée sur ce téléphone : elle partira automatiquement dès que le réseau revient.'
-      : 'Fiche envoyée au superviseur.';
+      : 'Fiche envoyée au superviseur.');
   }
 
   // ---------------------------------------------------------------- démarrage
@@ -703,11 +835,13 @@
   }
 
   async function demarrer() {
+    if (L()) L().appliquer();
+    majLangueEntete();
     majReseau();
     window.addEventListener('online', () => { majReseau(); synchroniser(); });
     window.addEventListener('offline', majReseau);
     document.addEventListener('synchro', () => {
-      if (!jeton() && $('#liste-attente')) { porteActivation(() => { accueil(); synchroniser(); }, 'Ce téléphone n’est plus activé : demandez un nouveau code à votre chef. Les fiches en attente sont gardées.'); return; }
+      if (!jeton() && $('#liste-attente')) { porteActivation(() => { accueil(); synchroniser(); }, t('Ce téléphone n’est plus activé : demandez un nouveau code à votre chef. Les fiches en attente sont gardées.')); return; }
       if (!$('#liste-attente')) return;
       if (abonnement().etat !== etatAffiche) accueil(); else remplirListes();
     });
@@ -717,17 +851,22 @@
       });
     } catch { /* rien */ }
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => { /* pas de cache hors ligne */ });
-    FICHES = await chargerFiches();
+    FICHES_BRUTES = await chargerFiches();
+    FICHES = FICHES_BRUTES && L() ? L().fiches(FICHES_BRUTES) : FICHES_BRUTES;
     if (!FICHES) {
-      app.replaceChildren(h('div', { class: 'porte' }, h('h1', { text: 'Pas de réseau' }),
-        h('p', { text: 'Ouvrez l’appli une première fois avec du réseau pour la charger sur ce téléphone.' })));
+      app.replaceChildren(h('div', { class: 'porte' }, h('h1', { text: t('Pas de réseau') }),
+        h('p', { text: t('Ouvrez l’appli une première fois avec du réseau pour la charger sur ce téléphone.') })));
       return;
     }
     majMarque();
     await chargerReglages();
     if (await majAttente()) demanderEnvoiArrierePlan();
-    const suite = () => { accueil(); synchroniser(); };
+    const scan = codeEnginQr();
+    if (scan) { stock.ecrire('engin-scanne', { code: scan, le: Date.now() }); if (!codeQr()) oublierQr(); }
+    const suite = () => { if (!ouvrirEnginScanne()) accueil(); synchroniser(); };
+    const r = reglages();
     if (!jeton()) porteActivation(suite);
+    else if (codeQr()) porteActivation(suite, '', { deja: { e: r && r.entreprise ? r.entreprise.nom : '', s: r && r.site ? r.site.nom : '' } });
     else suite();
     setInterval(() => { synchroniser(); }, 60_000);
     setInterval(() => { chargerReglages(); }, 15 * 60_000);
@@ -735,8 +874,9 @@
 
   self.Prestart = {
     h, stock, base, evaluer, synchroniser, majAttente, uuid, valeursParDefaut, zoneSignature, zonePhoto, reduirePhoto,
-    enregistrerFiche, accueil, LIBELLE, reglages, enginsDe, abonnement, porteActivation,
+    enregistrerFiche, accueil, LIBELLE, libelle, reglages, enginsDe, abonnement, porteActivation, t,
     get fiches() { return FICHES; },
+    set rafraichir(fn) { rafraichir = fn; },
   };
 
   demarrer();

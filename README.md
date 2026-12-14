@@ -10,10 +10,22 @@ Son abonnement (nombre d’engins, de téléphones et de sites, date de fin) se 
 ## Ce que fait l’application
 
 **Opérateurs (téléphone)** — adresse principale `/`
-- **Activation, une seule fois** : l’opérateur tape le code à 6 chiffres du site, donné par son chef.
-  Le téléphone prend alors le nom, le logo et la liste des engins de l’entreprise.
+- **Activation, une seule fois** : l’opérateur scanne le QR code de l’affiche du site (ou tape le code à 6 chiffres
+  du site, donné par son chef). Le téléphone prend alors le nom, le logo et la liste des engins de l’entreprise.
+  Employé de l’entreprise ou **personne extérieure** (sous-traitant, visiteur : on lui demande son entreprise) :
+  chaque téléphone activé compte dans le forfait. Un téléphone déjà activé qui scanne l’affiche d’un autre site de la
+  même entreprise y passe sans prendre de place de plus ; venant d’une autre entreprise, il libère sa place là-bas.
+- **Langues** : français, anglais, hindi, chinois simplifié (choix sur l’écran d’activation et dans le bandeau ; par défaut la langue du
+  téléphone). Tout est traduit : écrans, fiches, mode images et voix (voix du téléphone dans la langue choisie).
+  Les valeurs enregistrées restent en français : l’espace chef, l’impression et la plateforme lisent les fiches comme
+  avant. Après une modification de l’appli ou des fiches : `node outils/verifier-langues.js`.
 - Choisir la fiche (LV, engin lourd ou foreuse), puis l’engin dans la liste enregistrée par le chef
   (date, heure et shift sont préremplis ; le type d’engin vient de la liste).
+- **Ou scanner l’étiquette QR collée sur l’engin** : la fiche de cet engin s’ouvre, l’engin déjà choisi (en mode
+  images et voix, l’écran du choix de l’engin est sauté), même hors connexion. Le téléphone doit être activé :
+  sinon l’appli demande d’abord le code du site, puis ouvre la fiche de l’engin (le scan est gardé 30 minutes).
+  Engin d’un autre site, retiré du service ou d’une autre entreprise : l’appli le dit. L’étiquette n’active pas
+  un téléphone : seul le code du site le fait.
 - Pour chaque point : ✓, ✗ ou SO. Si ✗, décrire le défaut et/ou le prendre en photo (facultatif). Les points ★ sont critiques.
 - Signer avec le doigt, puis valider. Le résultat s’affiche aussitôt :
   - **Apte** : tout est ✓ ou SO, démarrage autorisé ;
@@ -39,7 +51,8 @@ Son abonnement (nombre d’engins, de téléphones et de sites, date de fin) se 
 - Après « PAS BON » : une photo du problème remplace le texte.
 - Résultat en plein écran, en couleur et à voix haute : vert « Tu peux démarrer », orange « Appelle ton chef »,
   rouge « Ne démarre pas, appelle la maintenance ». Signature au doigt, puis ENVOYER.
-- La voix est celle du téléphone, en français. Pour une autre langue, voir « Voix en mooré, dioula… » plus bas.
+- La voix est celle du téléphone, dans la langue de l’appli (français, anglais, hindi ou chinois). Pour le mooré,
+  le dioula…, voir « Voix en mooré, dioula… » plus bas.
 
 **Espace chef (ordinateur ou téléphone)** — adresse `/superviseur`, ouverte **depuis le portail GOOD ENGINEERS**
 (connexion unique : pas de mot de passe propre au Prestart).
@@ -47,8 +60,17 @@ Son abonnement (nombre d’engins, de téléphones et de sites, date de fin) se 
   historique avec filtres (dates, site, type de fiche, statut, engin ou opérateur), détail avec signature et photos,
   impression, export CSV qui s’ouvre dans Excel.
 - **Engins**, **Téléphones**, **Sites** : l’administrateur du compte client enregistre ses engins et ses sites
-  (chaque site a son code d’activation), désactive un téléphone perdu, change un code qui a circulé —
-  dans la limite de son forfait. Un chef non administrateur voit ces listes sans les modifier.
+  (chaque site a son code d’activation), désactive un téléphone perdu ou celui d’un visiteur parti, change un code
+  qui a circulé — dans la limite de son forfait. Un chef non administrateur voit ces listes sans les modifier.
+  Les téléphones des personnes extérieures sont marqués « Extérieur » avec leur entreprise.
+- **Affiche QR du site** (onglet Sites, adresse `/affiche`) : A4 au logo de l’entreprise, grand QR code, code du site
+  en clair et consignes en français, anglais, hindi et chinois, à coller au bureau ou à l’entrée du site. Après « Nouveau
+  code », réimprimer l’affiche (l’ancienne ne marche plus).
+- **Étiquettes QR des engins** (onglet Engins, adresse `/etiquettes`) : planches A4 de 8 étiquettes autocollantes de
+  105 × 74 mm, au logo de l’entreprise, avec le numéro de l’engin en grand, son type, son QR code et la consigne en
+  français, anglais, hindi et chinois. Tous les engins en service ou un seul ; plusieurs exemplaires par engin ;
+  départ à n’importe quelle étiquette d’une planche entamée. À coller dans la cabine ; dehors, papier vinyle ou
+  étiquette plastifiée. Le code d’un engin ne change jamais : l’étiquette reste bonne tant que l’engin est en service.
 - **Abonnement** : état, date de fin, et utilisation du forfait (par exemple « 12 / 20 engins »).
 
 **Impression (fiche papier)** — adresse `/imprimer`
@@ -78,6 +100,7 @@ Le portail est la seule source des abonnements. Il appelle le Prestart avec l’
 | `GET /api/service/usage?tenant=` | engins, téléphones, sites utilisés, fiches du mois, limites, état de l’abonnement |
 | `GET /api/service/metrics?tenant=&start=&end=` | nombre de fiches, aptes, réserves, inaptes, défauts ouverts |
 | `GET /api/service/hse?forage=` ou `?mine=` ou `?tenant=` | volet Santé & sécurité : fiches du jour, défauts à traiter, fiches des 7 derniers jours (`jours=` jusqu’à 31) avec leur lien d’impression (valable 12 h), fiches vierges. 404 `code: absent` (avec les fiches vierges) si l’entreprise n’a pas le Prestart |
+| `GET /api/service/affiches?tenant=` (ou `forage=`, `mine=`) | sites ouverts et lien signé (12 h) vers leurs affiches QR ; nombre d’engins en service (`engins`) et lien signé (12 h) vers leurs étiquettes QR (`lien_etiquettes`), pour la fiche client du portail |
 | `GET /api/service/defauts?forage=` ou `?mine=` ou `?tenant=` | maintenance de la plateforme : tous les défauts à traiter (200 au plus, critiques d’abord) avec l’engin enregistré, le site, la prise en charge et le lien d’impression |
 | `POST /api/service/fiches/<id>/pec` | la maintenance de la plateforme prend le défaut en charge : `{forage|mine|tenant, par, note}` (intervention planifiée, panne confirmée). Visible dans l’espace chef |
 | `POST /api/service/fiches/<id>/traiter` | la maintenance a réparé : `{forage|mine|tenant, par, note}`. Le défaut sort des « défauts à traiter » |
@@ -145,7 +168,7 @@ Sauvegardez le volume `/data` régulièrement (sauvegarde de volume Coolify ou c
 
 ## Voix en mooré, dioula…
 
-La voix du téléphone ne parle que les langues installées (le français, pas le mooré). Pour une autre langue,
+La voix du téléphone ne parle que les langues installées (le français ou l’anglais, pas le mooré). Pour une autre langue,
 on enregistre les phrases une fois :
 
 1. Ouvrir `textes-a-enregistrer.csv` (dans Excel) : une ligne par phrase, avec le nom du fichier à créer.
@@ -155,7 +178,7 @@ on enregistre les phrases une fois :
    `{"moore": "mooré", "dioula": "dioula"}`), redéployer.
 
 Un menu « Voix en mooré » apparaît alors à l’accueil du mode images et voix. Une phrase sans enregistrement
-est lue en français. Les enregistrements restent sur le téléphone après leur première lecture avec réseau.
+est lue par la voix du téléphone, dans la langue de l’appli. Les enregistrements restent sur le téléphone après leur première lecture avec réseau.
 Si vous modifiez les fiches, refaites la liste : `node outils/textes-voix.js > textes-a-enregistrer.csv`.
 
 ## Modifier les fiches
@@ -182,6 +205,9 @@ Ne changez pas l’`id` d’un point déjà utilisé : les anciennes fiches y fo
 - Téléphones : `POST /api/appareil/activer` (code du site) donne un jeton secret, gardé sur le téléphone et envoyé
   dans l’en-tête `X-Appareil` ; le serveur n’en garde que l’empreinte. `GET /api/appareil/config` : logo, site,
   engins, abonnement. `POST /api/prestarts` : envoi d’une fiche ; renvoyer la même fiche ne crée pas de doublon.
+- Étiquettes des engins : chaque engin a un code fixe de 8 caractères (`engins.qr`) ; son QR ouvre `/?e=<code>`.
+  La liste des engins du téléphone porte ces codes, d’où l’ouverture hors connexion. `GET /api/appareil/engin?e=`
+  explique un engin absent de la liste (autre site, retiré) ; il ne renseigne que sur l’entreprise du téléphone.
 - Le serveur recalcule lui-même le statut (Apte / Sous réserve / Inapte), refuse une fiche incomplète ou pour
   un engin que l’entreprise n’a pas enregistré.
 - Photos : réduites sur le téléphone (1024 px, JPEG), seulement pour les points ✗, au plus 12 par fiche.

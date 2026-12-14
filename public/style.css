@@ -117,6 +117,8 @@ main { max-width: 1100px; margin: 0 auto; padding: 14px 12px 120px; }
 .fiche-tete .retour { background: transparent; color: #fff; border: 2px solid rgba(255,255,255,.7); border-radius: 8px; min-height: 40px; padding: 4px 12px; font-weight: 700; }
 .progres { font-weight: 800; font-size: 15px; background: #fff; color: var(--acc); border-radius: 999px; padding: 3px 12px; }
 .note-brouillon { background: #fff4d6; border: 1px solid #e9c46a; color: var(--warn); border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; font-weight: 600; }
+/* engin lu sur son étiquette QR */
+.note-scan { background: #e7f4ec; border: 1px solid #7cc19a; color: #1d5b36; border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; font-weight: 700; }
 
 .champs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
 .champ label, .champ .label { display: block; font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); margin-bottom: 4px; }
@@ -400,6 +402,8 @@ dialog.detail::backdrop { background: rgba(15, 20, 26, .55); }
 .s-engins button[aria-pressed="true"] { border-color: var(--acc); background: var(--tint); outline: 4px solid var(--acc); }
 .s-engins .s-image.machine svg { width: 110px; height: 70px; color: var(--acc); }
 .s-numero { font-size: 26px; font-weight: 900; letter-spacing: .03em; }
+.s-scanne { border-color: var(--acc); background: var(--tint); }
+.s-scanne .s-image.machine svg { width: 96px; height: 60px; color: var(--acc); }
 .s-modele { font-size: 15px; font-weight: 700; color: var(--muted); }
 
 /* ---------- espace chef : onglets et parc ---------- */
@@ -416,3 +420,12 @@ tr.inactif td, .site.inactif { opacity: .55; }
 .site .actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .actions-papier { display: flex; flex-wrap: wrap; gap: 8px; }
 .ouvert .pec { margin-top: 4px; font-size: 13px; font-weight: 700; color: #1d4ed8; }
+
+/* Langue de l'appli : liste dans le bandeau, gros boutons sur l'écran d'activation */
+.choix-langue { font: inherit; font-size: 13px; font-weight: 600; padding: 4px 6px; border-radius: 999px; border: 1px solid var(--line, #cfd6dd);
+  background: #fff; color: #1a1f26; max-width: 110px; }
+.langues { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.langues button { flex: 1 1 0; min-width: 90px; min-height: 48px; font: inherit; font-size: 17px; font-weight: 700; border-radius: 12px;
+  border: 2px solid #cfd6dd; background: #fff; color: #1a1f26; cursor: pointer; }
+.langues button[aria-pressed="true"] { border-color: #061b15; background: #061b15; color: #fff; }
+.porte .segments { margin-bottom: 10px; }

@@ -24,7 +24,8 @@ self.PrestartMarque = (() => {
       img.alt = entreprise.nom;
       img.className = entreprise.logo ? 'logo-client' : '';
       nom.replaceChildren(el('span', { class: 'titre' }, el('span', { class: 'ent' }, entreprise.nom), lieu ? el('span', { class: 'lieu' }, lieu) : null),
-        el('small', {}, sousTitre ? `${sousTitre} · ` : '', 'par ', el('img', { class: 'mini-ge', src: LOGO_GE, alt: '' }), 'GOOD ENGINEERS'));
+        el('small', {}, sousTitre ? `${sousTitre} · ` : '', `${self.PrestartLangue ? self.PrestartLangue.t('par') : 'par'} `,
+          el('img', { class: 'mini-ge', src: LOGO_GE, alt: '' }), 'GOOD ENGINEERS'));
     } else {
       img.src = LOGO_GE;
       img.alt = 'GOOD ENGINEERS';
